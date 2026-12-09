@@ -1,0 +1,361 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isUnguessableId(id) {
+      return id is string && id.size() >= 16 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'garvgkamblae@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerEmail() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprint: StallSettings
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+        'carnivalName',
+        'practitionerName',
+        'whatsappNumber',
+        'showPricesPublicly',
+        'targetContacts',
+        'targetMiniReports',
+        'targetBookings',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'carnivalName',
+        'eventDate',
+        'stallLocation',
+        'stallFee',
+        'whatsappNumber',
+        'practitionerName',
+        'childReportPrice',
+        'vastuReportPrice',
+        'consultationPrice',
+        'showPricesPublicly',
+        'priceDisplayLabel',
+        'targetContacts',
+        'targetMiniReports',
+        'targetBookings',
+        'logoDataUrl',
+        'testimonials',
+        'updatedAt'
+      ]) &&
+      data.carnivalName is string && data.carnivalName.size() >= 1 && data.carnivalName.size() <= 120 &&
+      data.practitionerName is string && data.practitionerName.size() >= 1 && data.practitionerName.size() <= 80 &&
+      data.whatsappNumber is string && data.whatsappNumber.size() <= 24 && data.whatsappNumber.matches('^[0-9+\\-\\s]*$') &&
+      data.showPricesPublicly is bool &&
+      data.targetContacts is number && data.targetContacts >= 1 && data.targetContacts <= 10000 &&
+      data.targetMiniReports is number && data.targetMiniReports >= 1 && data.targetMiniReports <= 5000 &&
+      data.targetBookings is number && data.targetBookings >= 1 && data.targetBookings <= 5000 &&
+      (!('eventDate' in data) || (data.eventDate is string && data.eventDate.size() <= 60)) &&
+      (!('stallLocation' in data) || (data.stallLocation is string && data.stallLocation.size() <= 120)) &&
+      (!('stallFee' in data) || (data.stallFee is number && data.stallFee >= 0 && data.stallFee <= 1000000)) &&
+      (!('childReportPrice' in data) || (data.childReportPrice is number && data.childReportPrice >= 0 && data.childReportPrice <= 50000)) &&
+      (!('vastuReportPrice' in data) || (data.vastuReportPrice is number && data.vastuReportPrice >= 0 && data.vastuReportPrice <= 50000)) &&
+      (!('consultationPrice' in data) || (data.consultationPrice is number && data.consultationPrice >= 0 && data.consultationPrice <= 200000)) &&
+      (!('priceDisplayLabel' in data) || (data.priceDisplayLabel is string && data.priceDisplayLabel.size() <= 80)) &&
+      (!('logoDataUrl' in data) || (data.logoDataUrl is string && data.logoDataUrl.size() <= 150000)) &&
+      (!('testimonials' in data) || (
+        data.testimonials is list &&
+        data.testimonials.size() <= 6 &&
+        (data.testimonials.size() == 0 || data.testimonials[0] is map)
+      )) &&
+      data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: Lead
+    function isValidLead(data) {
+      return data.keys().hasAll([
+        'parentName',
+        'whatsapp',
+        'source',
+        'checkType',
+        'stage',
+        'paymentStatus',
+        'amountPaid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'parentName',
+        'whatsapp',
+        'source',
+        'checkType',
+        'childName',
+        'childDob',
+        'luckyNumber',
+        'entranceDirection',
+        'stage',
+        'paymentStatus',
+        'amountPaid',
+        'reportId',
+        'notes',
+        'followUpDay0SentAt',
+        'followUp48hSentAt',
+        'followUpDay7SentAt',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.parentName is string && data.parentName.size() >= 1 && data.parentName.size() <= 100 &&
+      data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 24 && data.whatsapp.matches('^[0-9+\\-\\s]+$') &&
+      data.source in ['qr_self_serve', 'stall_walkup'] &&
+      data.checkType in ['numerology', 'vastu', 'both'] &&
+      data.stage in ['new', 'free_check', 'mini_report', 'booked'] &&
+      data.paymentStatus in ['free', 'pending', 'paid_upi', 'paid_cash'] &&
+      data.amountPaid is number && data.amountPaid >= 0 && data.amountPaid <= 500000 &&
+      (!('childName' in data) || (data.childName is string && data.childName.size() <= 80)) &&
+      (!('childDob' in data) || (data.childDob is string && data.childDob.size() <= 20)) &&
+      (!('luckyNumber' in data) || (data.luckyNumber is number && data.luckyNumber >= 0 && data.luckyNumber <= 99)) &&
+      (!('entranceDirection' in data) || (data.entranceDirection in ['', 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'])) &&
+      (!('reportId' in data) || (data.reportId is string && data.reportId.size() <= 64)) &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+      (!('followUpDay0SentAt' in data) || (data.followUpDay0SentAt is string && data.followUpDay0SentAt.size() <= 40)) &&
+      (!('followUp48hSentAt' in data) || (data.followUp48hSentAt is string && data.followUp48hSentAt.size() <= 40)) &&
+      (!('followUpDay7SentAt' in data) || (data.followUpDay7SentAt is string && data.followUpDay7SentAt.size() <= 40)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Booking
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'parentName',
+        'whatsapp',
+        'serviceName',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'parentName',
+        'whatsapp',
+        'serviceName',
+        'preferredDate',
+        'preferredSlot',
+        'notes',
+        'status',
+        'leadId',
+        'feeAmount',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.parentName is string && data.parentName.size() >= 1 && data.parentName.size() <= 100 &&
+      data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 24 && data.whatsapp.matches('^[0-9+\\-\\s]+$') &&
+      data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 100 &&
+      data.status in ['pending', 'confirmed', 'completed', 'rescheduled'] &&
+      (!('preferredDate' in data) || (data.preferredDate is string && data.preferredDate.size() <= 30)) &&
+      (!('preferredSlot' in data) || (data.preferredSlot is string && data.preferredSlot.size() <= 40)) &&
+      (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+      (!('leadId' in data) || (data.leadId is string && data.leadId.size() <= 64)) &&
+      (!('feeAmount' in data) || (data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 500000)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: KeepsakeReport (strictly non-PII)
+    function isValidReport(data) {
+      return data.keys().hasAll([
+        'reportType',
+        'tier',
+        'recipientLabel',
+        'headlineValue',
+        'archetypeTitle',
+        'traits',
+        'affirmation',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'reportType',
+        'tier',
+        'recipientLabel',
+        'headlineValue',
+        'archetypeTitle',
+        'traits',
+        'learningOrHarmonyNote',
+        'studyOrEntranceTip',
+        'luckyColorName',
+        'luckyColorHex',
+        'luckyDay',
+        'affirmation',
+        'practitionerNote',
+        'createdAt'
+      ]) &&
+      data.reportType in ['numerology', 'vastu'] &&
+      data.tier in ['free', 'mini_report'] &&
+      data.recipientLabel is string && data.recipientLabel.size() >= 1 && data.recipientLabel.size() <= 80 &&
+      data.headlineValue is string && data.headlineValue.size() >= 1 && data.headlineValue.size() <= 40 &&
+      data.archetypeTitle is string && data.archetypeTitle.size() >= 1 && data.archetypeTitle.size() <= 80 &&
+      data.traits is list && data.traits.size() >= 1 && data.traits.size() <= 5 && data.traits[0] is string &&
+      data.affirmation is string && data.affirmation.size() >= 1 && data.affirmation.size() <= 240 &&
+      (!('learningOrHarmonyNote' in data) || (data.learningOrHarmonyNote is string && data.learningOrHarmonyNote.size() <= 300)) &&
+      (!('studyOrEntranceTip' in data) || (data.studyOrEntranceTip is string && data.studyOrEntranceTip.size() <= 300)) &&
+      (!('luckyColorName' in data) || (data.luckyColorName is string && data.luckyColorName.size() <= 40)) &&
+      (!('luckyColorHex' in data) || (data.luckyColorHex is string && data.luckyColorHex.size() <= 16)) &&
+      (!('luckyDay' in data) || (data.luckyDay is string && data.luckyDay.size() <= 40)) &&
+      (!('practitionerNote' in data) || (data.practitionerNote is string && data.practitionerNote.size() <= 300)) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.role in ['admin', 'staff'] &&
+        data.createdAt is timestamp;
+    }
+
+    // 1. Stall Settings: public read on /settings/stall only; admin write
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'stall';
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && settingId == 'stall' && isValidSettings(incoming()) && isAdmin();
+      allow update: if isValidId(settingId) && settingId == 'stall' && isValidSettings(incoming()) && isAdmin();
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // 2. Leads (PII Protected): public validated QR opt-in create only; admin full management
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().source == 'qr_self_serve' &&
+            incoming().stage == 'free_check' &&
+            incoming().paymentStatus == 'free' &&
+            incoming().amountPaid == 0
+          )
+        );
+      allow update: if isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'parentName',
+          'whatsapp',
+          'checkType',
+          'childName',
+          'childDob',
+          'luckyNumber',
+          'entranceDirection',
+          'stage',
+          'paymentStatus',
+          'amountPaid',
+          'reportId',
+          'notes',
+          'followUpDay0SentAt',
+          'followUp48hSentAt',
+          'followUpDay7SentAt',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(leadId) && isAdmin();
+    }
+
+    // 3. Bookings (PII Protected): public validated booking request create only; admin full management
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || incoming().status == 'pending'
+        );
+      allow update: if isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'parentName',
+          'whatsapp',
+          'serviceName',
+          'preferredDate',
+          'preferredSlot',
+          'notes',
+          'status',
+          'leadId',
+          'feeAmount',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // 4. Keepsake Reports (Non-PII): public exact-ID lookup only; admin creates paid mini-reports
+    match /reports/{reportId} {
+      allow get: if isUnguessableId(reportId);
+      allow list: if isAdmin();
+      allow create: if isUnguessableId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().createdAt == request.time && (
+          isAdmin() || incoming().tier == 'free'
+        );
+      allow update: if isUnguessableId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'tier',
+          'recipientLabel',
+          'headlineValue',
+          'archetypeTitle',
+          'traits',
+          'learningOrHarmonyNote',
+          'studyOrEntranceTip',
+          'luckyColorName',
+          'luckyColorHex',
+          'luckyDay',
+          'affirmation',
+          'practitionerNote'
+        ]);
+      allow delete: if isUnguessableId(reportId) && isAdmin();
+    }
+
+    // 5. Admins Directory
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isValidAdminUser(incoming()) && incoming().createdAt == request.time && isAdmin();
+      allow update: if isValidId(uid) && isValidAdminUser(incoming()) && incoming().createdAt == existing().createdAt && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

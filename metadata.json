@@ -1,0 +1,6 @@
+{
+  "name": "Guru Kripa — Carnival QR & Stall Manager",
+  "description": "Ancient wisdom. Modern clarity. Parent-facing carnival QR experience for instant Child Name-Number and Home Entrance Vastu checks, paired with a Firebase-backed Staff Stall CRM, instant Mini-Report keepsake delivery, consultation bookings, and automated WhatsApp follow-ups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "StallSettings": {
+      "title": "StallSettings",
+      "description": "Dynamic carnival configuration, contact details, custom stall logo, pricing toggles, funnel targets, and testimonials.",
+      "type": "object",
+      "properties": {
+        "carnivalName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "eventDate": { "type": "string", "maxLength": 60 },
+        "stallLocation": { "type": "string", "maxLength": 120 },
+        "stallFee": { "type": "number" },
+        "whatsappNumber": { "type": "string", "maxLength": 24, "pattern": "^[0-9+\\-\\s]*$" },
+        "practitionerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "childReportPrice": { "type": "number" },
+        "vastuReportPrice": { "type": "number" },
+        "consultationPrice": { "type": "number" },
+        "showPricesPublicly": { "type": "boolean" },
+        "priceDisplayLabel": { "type": "string", "maxLength": 80 },
+        "targetContacts": { "type": "number" },
+        "targetMiniReports": { "type": "number" },
+        "targetBookings": { "type": "number" },
+        "logoDataUrl": { "type": "string", "maxLength": 150000 },
+        "testimonials": { "type": "array", "description": "Up to 6 short parent testimonials" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "carnivalName",
+        "practitionerName",
+        "whatsappNumber",
+        "showPricesPublicly",
+        "targetContacts",
+        "targetMiniReports",
+        "targetBookings",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Private parent/customer contact, reading summary, commercial funnel stage, payment info, and follow-up tracking.",
+      "type": "object",
+      "properties": {
+        "parentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "whatsapp": { "type": "string", "minLength": 7, "maxLength": 24, "pattern": "^[0-9+\\-\\s]+$" },
+        "source": { "type": "string", "enum": ["qr_self_serve", "stall_walkup"] },
+        "checkType": { "type": "string", "enum": ["numerology", "vastu", "both"] },
+        "childName": { "type": "string", "maxLength": 80 },
+        "childDob": { "type": "string", "maxLength": 20 },
+        "luckyNumber": { "type": "number" },
+        "entranceDirection": { "type": "string", "enum": ["", "N", "NE", "E", "SE", "S", "SW", "W", "NW"] },
+        "stage": { "type": "string", "enum": ["new", "free_check", "mini_report", "booked"] },
+        "paymentStatus": { "type": "string", "enum": ["free", "pending", "paid_upi", "paid_cash"] },
+        "amountPaid": { "type": "number" },
+        "reportId": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "followUpDay0SentAt": { "type": "string", "maxLength": 40 },
+        "followUp48hSentAt": { "type": "string", "maxLength": 40 },
+        "followUpDay7SentAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "parentName",
+        "whatsapp",
+        "source",
+        "checkType",
+        "stage",
+        "paymentStatus",
+        "amountPaid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Consultation or Vastu visit booking request submitted by a parent or recorded by stall staff.",
+      "type": "object",
+      "properties": {
+        "parentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "whatsapp": { "type": "string", "minLength": 7, "maxLength": 24, "pattern": "^[0-9+\\-\\s]+$" },
+        "serviceName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "preferredDate": { "type": "string", "maxLength": 30 },
+        "preferredSlot": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "rescheduled"] },
+        "leadId": { "type": "string", "maxLength": 64 },
+        "feeAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "parentName",
+        "whatsapp",
+        "serviceName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KeepsakeReport": {
+      "title": "KeepsakeReport",
+      "description": "Non-PII shareable Guru Kripa digital keepsake card accessed via unguessable ID link or QR code.",
+      "type": "object",
+      "properties": {
+        "reportType": { "type": "string", "enum": ["numerology", "vastu"] },
+        "tier": { "type": "string", "enum": ["free", "mini_report"] },
+        "recipientLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "headlineValue": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "archetypeTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "traits": { "type": "array", "description": "3 positive traits" },
+        "learningOrHarmonyNote": { "type": "string", "maxLength": 300 },
+        "studyOrEntranceTip": { "type": "string", "maxLength": 300 },
+        "luckyColorName": { "type": "string", "maxLength": 40 },
+        "luckyColorHex": { "type": "string", "maxLength": 16 },
+        "luckyDay": { "type": "string", "maxLength": 40 },
+        "affirmation": { "type": "string", "maxLength": 240 },
+        "practitionerNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reportType",
+        "tier",
+        "recipientLabel",
+        "headlineValue",
+        "archetypeTitle",
+        "traits",
+        "affirmation",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Guru Kripa stall staff UID record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "staff"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StallSettings" },
+      "description": "Single public-read, staff-write carnival stall settings document at /settings/stall."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Private parent/customer CRM records. Public validated create for QR opt-in; staff-only read, list, update, delete."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private consultation and Vastu visit bookings. Public validated create; staff-only read, list, update, delete."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/KeepsakeReport" },
+      "description": "Non-PII shareable keepsake cards. Public exact-ID get only (no public list); staff full management."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Staff RBAC directory."
+    }
+  }
+}
