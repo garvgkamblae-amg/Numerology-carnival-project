@@ -88,6 +88,12 @@ export function composeBookingConfirmationMessage(
   ].join('\n');
 }
 
+export function extractNeumerologyReportUrl(notes?: string): string {
+  if (!notes) return '';
+  const match = notes.match(/https?:\/\/[^\s|]+/i);
+  return match ? match[0] : '';
+}
+
 export type FollowUpStage = 'day0' | '48h' | 'day7';
 
 export function composeFollowUpMessage(
@@ -96,21 +102,21 @@ export function composeFollowUpMessage(
   settings: StallSettings
 ): string {
   const name = lead.parentName || 'there';
-  const subject = lead.childName
-    ? `${lead.childName}'s Lucky Number ${lead.luckyNumber || ''}`.trim()
-    : lead.entranceDirection
-      ? `your ${lead.entranceDirection} Home Entrance Vastu check`
-      : 'your quick reading';
+  const externalReportUrl = extractNeumerologyReportUrl(lead.notes);
+  const serviceMatch = lead.notes?.match(/Service:\s*([^|]+)/i);
+  const serviceLabel = serviceMatch ? serviceMatch[1].trim() : 'your consultation inquiry';
 
-  const reportLine = lead.reportId
-    ? `\nHere is your keepsake link again in case you'd like to save it: ${getReportShareUrl(lead.reportId)}`
-    : '';
+  const reportLine = externalReportUrl
+    ? `\nHere is your private Guru Kripa report link: ${externalReportUrl}`
+    : lead.reportId
+      ? `\nHere is your Guru Kripa keepsake link: ${getReportShareUrl(lead.reportId)}`
+      : '';
 
   if (stage === 'day0') {
     return [
       `Namaste ${name} ji,`,
-      `It was such a pleasure meeting you at ${settings.carnivalName} today!`,
-      `Thank you for stopping by the Guru Kripa stall for ${subject}.`,
+      `It was wonderful connecting with you at ${settings.carnivalName} today!`,
+      `Thank you for reaching out to Guru Kripa regarding ${serviceLabel}.`,
       reportLine,
       '',
       `Wishing your family calm clarity and joy ahead.`,
@@ -121,13 +127,12 @@ export function composeFollowUpMessage(
   }
 
   if (stage === '48h') {
-    const offerNote =
-      lead.stage === 'mini_report'
-        ? `Hope you've enjoyed applying the simple study & harmony tips from your mini-report! Whenever you'd like a deeper 1-on-1 Numerology or Home Vastu session, just reply here.`
-        : `If you'd like to explore ${lead.childName ? `${lead.childName}'s Study-Zone Direction, Lucky Color & full Mini-Report` : 'your full Home Entrance Vastu Mini-Report'}, I'd be happy to prepare it for you right on WhatsApp.`;
+    const offerNote = externalReportUrl
+      ? `Hope you've had a chance to go through your personalized report! Whenever you'd like to discuss any part of it with Geetha Sree or Leena Jain, just reply here.`
+      : `Whenever you're ready to receive your personalized report or schedule a 1-on-1 session with Geetha Sree & Leena Jain, simply reply here and we'll arrange a comfortable time.`;
     return [
       `Namaste ${name} ji,`,
-      `Checking in warmly after ${settings.carnivalName} regarding ${subject}.`,
+      `Checking in warmly after ${settings.carnivalName} regarding ${serviceLabel}.`,
       offerNote,
       '',
       `No rush at all—always happy to help.`,
@@ -138,7 +143,7 @@ export function composeFollowUpMessage(
   return [
     `Namaste ${name} ji,`,
     `Hope your week has been peaceful and bright!`,
-    `As a thank-you to families we met at ${settings.carnivalName}, we're holding a few priority slots this month for full Name Analysis, Numerology & Home Vastu consultations.`,
+    `As a thank-you to families we met at ${settings.carnivalName}, Geetha Sree & Leena Jain are holding a few priority slots this month for personalized Numerology, Name Analysis, and consultation sessions.`,
     `Simply reply "YES" if you'd like to see available timings.`,
     '',
     `Warmly,`,

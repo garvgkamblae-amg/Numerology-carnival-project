@@ -110,7 +110,7 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
   logoVariant = 'violet_lotus',
   servicesMode = 'all_12',
   headline = "WHAT'S YOUR CHILD'S LUCKY NUMBER?",
-  subline = 'Free 30-Second Child Name-Number & Home Entrance Vastu Check',
+  subline = 'Personalized Numerology, Name Analysis & 12 Holistic Consultations',
   offerBanner,
   stallLine,
 }) => {
@@ -367,21 +367,21 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
               dark ? 'text-[#C9A84C]' : 'text-[#7D5A3C]'
             }`}
           >
-            Scan for Your Free Instant Check
+            Scan to Explore &amp; Book
           </p>
           <p
             className={`font-display text-lg sm:text-xl print:text-2xl font-bold leading-tight ${
               dark ? 'text-[#F5EFE6]' : 'text-[#2F1758]'
             }`}
           >
-            Instant Name-Number & Vastu Reading
+            All 12 Consultations &amp; Reports
           </p>
           <p
             className={`text-[10px] sm:text-xs print:text-sm leading-snug ${
               dark ? 'text-[#F5EFE6]/80' : 'text-[#1A1A2E]/80'
             }`}
           >
-            Discover 3 uplifting child strengths, save your branded keepsake card, and book 1-on-1 consultations on WhatsApp.
+            Explore every Guru Kripa offering, request a personalized report, and book 1-on-1 sessions on WhatsApp.
           </p>
         </div>
       </section>
@@ -805,18 +805,18 @@ export async function downloadCarnivalPosterPng(options: {
   const textX = qrX + qrSize + 68;
   ctx.fillStyle = dark ? '#C9A84C' : '#7D5A3C';
   ctx.font = '600 26px "Jost", sans-serif';
-  ctx.fillText('SCAN FOR YOUR FREE INSTANT CHECK', textX, qrY + 54);
+  ctx.fillText('SCAN TO EXPLORE & BOOK', textX, qrY + 54);
 
   ctx.fillStyle = dark ? '#F5EFE6' : '#2F1758';
   ctx.font = '700 54px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Instant Name-Number', textX, qrY + 122);
-  ctx.fillText('& Vastu Reading', textX, qrY + 180);
+  ctx.fillText('All 12 Consultations', textX, qrY + 122);
+  ctx.fillText('& Personal Reports', textX, qrY + 180);
 
   ctx.fillStyle = dark ? 'rgba(245, 239, 230, 0.85)' : '#1A1A2E';
   ctx.font = '400 28px "Jost", sans-serif';
   const qrDescLines = wrapCanvasText(
     ctx,
-    'Discover 3 uplifting child strengths, save your keepsake card, and book 1-on-1 consultations on WhatsApp.',
+    'Explore every Guru Kripa offering, request a personalized report, and book 1-on-1 sessions on WhatsApp.',
     W - textX - 130
   );
   qrDescLines.forEach((line, i) => {

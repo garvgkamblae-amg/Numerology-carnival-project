@@ -2,30 +2,30 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { DEFAULT_STALL_SETTINGS, type StallSettings } from './types';
 import { fetchStallSettings } from './lib/firebase';
+import { DigitalVisitingCardPage } from './components/DigitalVisitingCard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ParentLandingView } from './components/ParentLandingView';
 import { PublicReportView } from './components/PublicReportView';
-import { SacredLotus3DStudio } from './components/SacredLotus3DStudio';
 import { PosterStudioTab } from './components/staff/PosterStudioTab';
 import { StaffConsole } from './components/staff/StaffConsole';
 
 type RouteState =
   | { view: 'parent' }
   | { view: 'staff' }
-  | { view: 'studio3d' }
   | { view: 'poster' }
+  | { view: 'card' }
   | { view: 'report'; reportId: string };
 
 function parseHashRoute(hash: string): RouteState {
   const clean = hash.replace(/^#\/?/, '').trim();
-  if (clean === 'staff' || clean.startsWith('staff/')) {
+  if (clean === 'staff' || clean.startsWith('staff/') || clean === 'overview') {
     return { view: 'staff' };
-  }
-  if (clean === 'studio3d' || clean.startsWith('studio3d/')) {
-    return { view: 'studio3d' };
   }
   if (clean === 'poster' || clean.startsWith('poster/')) {
     return { view: 'poster' };
+  }
+  if (clean === 'card' || clean.startsWith('card/')) {
+    return { view: 'card' };
   }
   if (clean.startsWith('report/')) {
     const id = decodeURIComponent(clean.slice('report/'.length)).split(/[?#]/)[0];
@@ -66,37 +66,47 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      {route.view === 'studio3d' ? (
-        <SacredLotus3DStudio
+      {route.view === 'card' ? (
+        <DigitalVisitingCardPage
           settings={settings}
-          onExit={() => navigateTo('')}
+          onBackHome={() => navigateTo('')}
+          onBookSession={() => {
+            navigateTo('');
+            setTimeout(() => {
+              const el = document.getElementById('book');
+              if (el) el.scrollIntoView({ behavior: 'smooth' });
+            }, 80);
+          }}
         />
       ) : route.view === 'poster' ? (
-        <div className="min-h-screen bg-[#F5EFE6] text-[#1A1A2E] print:bg-white">
-          <header className="no-print sticky top-0 z-30 h-[52px] border-b border-[#7D5A3C]/15 bg-[#2F1758] text-[#F5EFE6]">
-            <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="min-h-screen bg-[#fafafa] text-[#1b1a17] print:bg-white">
+          <header className="no-print sticky top-0 z-30 h-14 border-b border-zinc-200/90 bg-[#fafafa]/95 backdrop-blur-md">
+            <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
               <button
                 type="button"
                 onClick={() => navigateTo('')}
-                className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-medium text-[#F5EFE6] hover:text-[#C9A84C] whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-[#1b1a17] whitespace-nowrap"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Guru Kripa
               </button>
-              <span className="font-display text-lg font-bold tracking-wide text-[#C9A84C]">
-                Carnival Poster Studio
+              <span className="font-display text-lg font-normal text-[#1b1a17]">
+                Poster &amp; Visiting Card Studio
               </span>
               <button
                 type="button"
                 onClick={() => navigateTo('#staff')}
-                className="inline-flex min-h-[36px] items-center rounded-lg border border-[#C9A84C]/50 px-3 text-xs font-medium text-[#C9A84C] hover:bg-[#C9A84C]/10 whitespace-nowrap"
+                className="inline-flex min-h-[36px] items-center rounded-full border border-zinc-300 px-3.5 text-xs font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
               >
-                Staff Console
+                Practice Workspace
               </button>
             </div>
           </header>
-          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 print:max-w-none print:p-0">
-            <PosterStudioTab settings={settings} />
+          <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 print:max-w-none print:p-0">
+            <PosterStudioTab
+              settings={settings}
+              onPreviewLiveCard={() => navigateTo('#card')}
+            />
           </main>
         </div>
       ) : route.view === 'staff' ? (
@@ -104,7 +114,7 @@ export default function App() {
           settings={settings}
           onSettingsUpdated={setSettings}
           onBackToParentPage={() => navigateTo('')}
-          onOpen3DStudio={() => navigateTo('#studio3d')}
+          onOpenVisitingCard={() => navigateTo('#card')}
         />
       ) : route.view === 'report' ? (
         <PublicReportView
@@ -116,8 +126,8 @@ export default function App() {
         <ParentLandingView
           settings={settings}
           onOpenStaff={() => navigateTo('#staff')}
-          onOpen3DStudio={() => navigateTo('#studio3d')}
           onOpenPoster={() => navigateTo('#poster')}
+          onOpenVisitingCard={() => navigateTo('#card')}
         />
       )}
     </ErrorBoundary>

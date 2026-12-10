@@ -1,92 +1,89 @@
 import React, { useMemo, useState } from 'react';
-import { Camera, Check, Compass, QrCode, ShieldCheck, Sparkles } from 'lucide-react';
-import type {
-  CompassDirection,
-  EntrancePhotoResult,
-  KeepsakeReport,
-  PaymentStatus,
-  StallSettings,
-  ToneCheckResult,
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Link2,
+  ShieldCheck,
+  UserPlus,
+} from 'lucide-react';
+import {
+  GURU_KRIPA_SERVICES,
+  type Booking,
+  type Lead,
+  type PaymentStatus,
+  type StallSettings,
+  type ToneCheckResult,
 } from '../../types';
-import {
-  buildNumerologyReportDraft,
-  buildVastuReportDraft,
-  calculateChildNumerology,
-  COMPASS_DIRECTIONS,
-  VASTU_ENTRANCES,
-} from '../../lib/numerologyVastu';
-import {
-  createKeepsakeReport,
-  createLeadRecord,
-  isValidPhoneInput,
-} from '../../lib/firebase';
-import {
-  checkPractitionerNoteTone,
-  evaluateEntrancePhoto,
-} from '../../lib/decisionsClient';
+import { createLeadRecord, isValidPhoneInput } from '../../lib/firebase';
+import { checkPractitionerNoteTone } from '../../lib/decisionsClient';
+import { buildWhatsAppUrl } from '../../lib/whatsapp';
+
+export const NEUMEROLOGY_WORKSPACE_URL = 'https://numerology-app-psi.vercel.app/overview';
 
 interface QuickCheckTabProps {
+  leads: Lead[];
+  bookings: Booking[];
   settings: StallSettings;
-  onReportReady: (report: KeepsakeReport, parentName: string, whatsapp: string) => void;
+  onOpenClients: () => void;
+  onOpenBookings: () => void;
 }
 
 export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
+  leads,
+  bookings,
   settings,
-  onReportReady,
+  onOpenClients,
+  onOpenBookings,
 }) => {
-  const [checkType, setCheckType] = useState<'numerology' | 'vastu'>('numerology');
-  const [childName, setChildName] = useState('');
-  const [childDob, setChildDob] = useState('');
-  const [direction, setDirection] = useState<CompassDirection>('NE');
   const [parentName, setParentName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [tier, setTier] = useState<'free' | 'mini_report'>('mini_report');
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('paid_upi');
-  const [amountPaid, setAmountPaid] = useState<string>(
-    String(settings.childReportPrice || 149)
-  );
+  const [serviceInterest, setServiceInterest] = useState('Numerology');
+  const [subjectName, setSubjectName] = useState('');
+  const [subjectDob, setSubjectDob] = useState('');
+  const [orderType, setOrderType] = useState<'inquiry' | 'report'>('inquiry');
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('free');
+  const [amountPaid, setAmountPaid] = useState<string>('0');
+  const [neumerologyReportUrl, setNeumerologyReportUrl] = useState('');
   const [practitionerNote, setPractitionerNote] = useState('');
+
   const [toneResult, setToneResult] = useState<ToneCheckResult | null>(null);
   const [toneChecking, setToneChecking] = useState(false);
   const [toneError, setToneError] = useState('');
-  const [photoPreviewUrl, setPhotoPreviewUrl] = useState('');
-  const [photoResult, setPhotoResult] = useState<EntrancePhotoResult | null>(null);
-  const [photoChecking, setPhotoChecking] = useState(false);
-  const [photoError, setPhotoError] = useState('');
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [justSavedMsg, setJustSavedMsg] = useState('');
+  const [lastSaved, setLastSaved] = useState<{
+    parentName: string;
+    whatsapp: string;
+    serviceInterest: string;
+    reportUrl: string;
+  } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const numerology = useMemo(() => {
-    if (!childName.trim()) return null;
-    return calculateChildNumerology(childName, childDob);
-  }, [childName, childDob]);
+  const stats = useMemo(() => {
+    const totalContacts = leads.length;
+    const reportsIssued = leads.filter(
+      (l) => l.stage === 'mini_report' || l.stage === 'booked'
+    ).length;
+    const totalBookings = bookings.length;
+    const pendingBookings = bookings.filter((b) => b.status === 'pending').length;
+    const revenue =
+      leads.reduce((sum, l) => sum + (Number(l.amountPaid) || 0), 0) +
+      bookings
+        .filter((b) => b.status === 'confirmed' || b.status === 'completed')
+        .reduce((sum, b) => sum + (Number(b.feeAmount) || 0), 0);
+    return { totalContacts, reportsIssued, totalBookings, pendingBookings, revenue };
+  }, [leads, bookings]);
 
-  const vastu = VASTU_ENTRANCES[direction];
-
-  const handleCheckTypeChange = (next: 'numerology' | 'vastu') => {
-    setCheckType(next);
-    if (tier === 'mini_report') {
-      setAmountPaid(
-        String(next === 'numerology' ? settings.childReportPrice || 149 : settings.vastuReportPrice || 149)
-      );
-    }
-  };
-
-  const handleTierChange = (next: 'free' | 'mini_report') => {
-    setTier(next);
-    if (next === 'free') {
+  const handleOrderTypeChange = (next: 'inquiry' | 'report') => {
+    setOrderType(next);
+    if (next === 'inquiry') {
       setPaymentStatus('free');
       setAmountPaid('0');
     } else {
       setPaymentStatus('paid_upi');
-      setAmountPaid(
-        String(
-          checkType === 'numerology'
-            ? settings.childReportPrice || 149
-            : settings.vastuReportPrice || 149
-        )
-      );
+      setAmountPaid(String(settings.childReportPrice || 149));
     }
   };
 
@@ -100,84 +97,19 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
       const result = await checkPractitionerNoteTone(trimmed);
       setToneResult(result);
     } catch (err) {
-      setToneError(
-        err instanceof Error ? err.message : 'Unable to check tone right now.'
-      );
+      setToneError(err instanceof Error ? err.message : 'Unable to check tone right now.');
     } finally {
       setToneChecking(false);
     }
   };
 
-  const handleEntrancePhotoSelect = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setPhotoChecking(true);
-    setPhotoError('');
-    setPhotoResult(null);
-
-    try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Could not read the selected photo.'));
-        reader.readAsDataURL(file);
-      });
-
-      // Downscale to <= 768px JPEG for crisp, fast upload
-      const { base64, previewUrl } = await new Promise<{
-        base64: string;
-        previewUrl: string;
-      }>((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 768;
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          const w = Math.max(1, Math.round(img.width * scale));
-          const h = Math.max(1, Math.round(img.height * scale));
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            reject(new Error('Canvas unavailable to prepare photo.'));
-            return;
-          }
-          ctx.drawImage(img, 0, 0, w, h);
-          const jpegUrl = canvas.toDataURL('image/jpeg', 0.85);
-          const rawBase64 = jpegUrl.split(',')[1] || '';
-          resolve({ base64: rawBase64, previewUrl: jpegUrl });
-        };
-        img.onerror = () => reject(new Error('Unsupported or unreadable image file.'));
-        img.src = dataUrl;
-      });
-
-      setPhotoPreviewUrl(previewUrl);
-      const result = await evaluateEntrancePhoto(base64, 'image/jpeg', direction);
-      setPhotoResult(result);
-    } catch (err) {
-      setPhotoError(
-        err instanceof Error ? err.message : 'Entrance photo check failed.'
-      );
-    } finally {
-      setPhotoChecking(false);
-    }
-  };
-
-  const handleSaveAndDeliver = async (e: React.FormEvent) => {
+  const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setJustSavedMsg('');
+    setLastSaved(null);
 
-    if (checkType === 'numerology' && !childName.trim()) {
-      setError('Enter the child’s name to calculate their lucky number.');
-      return;
-    }
     if (!parentName.trim()) {
-      setError('Enter the parent’s name for your CRM record.');
+      setError('Enter the client or parent name.');
       return;
     }
     if (!isValidPhoneInput(whatsapp)) {
@@ -185,451 +117,475 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
       return;
     }
 
+    const cleanUrl = neumerologyReportUrl.trim();
+    const noteParts = [
+      `Service: ${serviceInterest}`,
+      cleanUrl ? `Report: ${cleanUrl}` : '',
+      practitionerNote.trim(),
+    ].filter(Boolean);
+
+    const numericAmount =
+      orderType === 'inquiry' || paymentStatus === 'free' || paymentStatus === 'pending'
+        ? 0
+        : Math.max(0, Number(amountPaid) || 0);
+
     setSubmitting(true);
     try {
-      const draft =
-        checkType === 'numerology'
-          ? buildNumerologyReportDraft(childName, childDob, tier, practitionerNote)
-          : buildVastuReportDraft(
-              direction,
-              `${parentName.trim()}’s Home`,
-              tier,
-              practitionerNote
-            );
-
-      const reportId = await createKeepsakeReport(draft);
-      const numericAmount =
-        tier === 'free' || paymentStatus === 'free' || paymentStatus === 'pending'
-          ? 0
-          : Math.max(0, Number(amountPaid) || 0);
-
       await createLeadRecord({
         parentName: parentName.trim(),
         whatsapp: whatsapp.trim(),
         source: 'stall_walkup',
-        checkType,
-        childName: checkType === 'numerology' ? childName.trim() : '',
-        childDob: checkType === 'numerology' ? childDob.trim() : '',
-        luckyNumber: checkType === 'numerology' && numerology ? numerology.number : 0,
-        entranceDirection: checkType === 'vastu' ? direction : '',
-        stage: tier === 'mini_report' ? 'mini_report' : 'free_check',
-        paymentStatus: tier === 'free' ? 'free' : paymentStatus,
+        checkType: 'numerology',
+        childName: subjectName.trim(),
+        childDob: subjectDob.trim(),
+        luckyNumber: 0,
+        entranceDirection: '',
+        stage: orderType === 'report' ? 'mini_report' : 'new',
+        paymentStatus: orderType === 'inquiry' ? 'free' : paymentStatus,
         amountPaid: numericAmount,
-        reportId,
-        notes: practitionerNote.trim(),
+        reportId: '',
+        notes: noteParts.join(' | ').slice(0, 500),
       });
 
-      const createdReport: KeepsakeReport = { id: reportId, ...draft };
-      onReportReady(createdReport, parentName.trim(), whatsapp.trim());
-      setJustSavedMsg(`Saved ${parentName.trim()} & prepared keepsake card.`);
+      setLastSaved({
+        parentName: parentName.trim(),
+        whatsapp: whatsapp.trim(),
+        serviceInterest,
+        reportUrl: cleanUrl,
+      });
 
-      // Reset for next parent in line
-      setChildName('');
-      setChildDob('');
       setParentName('');
       setWhatsapp('');
+      setSubjectName('');
+      setSubjectDob('');
+      setNeumerologyReportUrl('');
       setPractitionerNote('');
       setToneResult(null);
       setToneError('');
-      setPhotoPreviewUrl('');
-      setPhotoResult(null);
-      setPhotoError('');
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Could not save this reading. Check your connection.'
+          : 'Could not save this client record. Check your connection.'
       );
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleCopyForNeumerology = async (lead: Lead) => {
+    const text = [
+      `Client: ${lead.parentName}`,
+      lead.childName ? `Subject Name: ${lead.childName}` : '',
+      lead.childDob ? `DOB: ${lead.childDob}` : '',
+      `WhatsApp: ${lead.whatsapp}`,
+      lead.notes ? `Notes: ${lead.notes}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(lead.id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      // Ignore clipboard failures in restricted contexts
+    }
+  };
+
+  const recentLeads = leads.slice(0, 5);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      {/* Left: 45-Second Intake Form */}
-      <form
-        onSubmit={handleSaveAndDeliver}
-        className="lg:col-span-7 rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-5 sm:p-6 space-y-5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#7D5A3C]/15 pb-4">
-          <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2F1758]">
-              Quick Stall Check
-            </h2>
-            <p className="text-xs text-[#7D5A3C]">
-              45-second reading intake · saves lead & opens QR/WhatsApp handover
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#F5EFE6] p-1 border border-[#7D5A3C]/15">
-            <button
-              type="button"
-              onClick={() => handleCheckTypeChange('numerology')}
-              className={`min-h-[40px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap ${
-                checkType === 'numerology'
-                  ? 'bg-[#2F1758] text-[#F5EFE6]'
-                  : 'text-[#7D5A3C]'
-              }`}
-            >
-              Child Name
-            </button>
-            <button
-              type="button"
-              onClick={() => handleCheckTypeChange('vastu')}
-              className={`min-h-[40px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap ${
-                checkType === 'vastu'
-                  ? 'bg-[#2F1758] text-[#F5EFE6]'
-                  : 'text-[#7D5A3C]'
-              }`}
-            >
-              Home Vastu
-            </button>
-          </div>
+    <div className="space-y-6">
+      {/* Calm Practice Overview Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">Practice Overview</p>
+          <h1 className="mt-1 font-display text-3xl font-light text-[#1b1a17]">
+            {settings.carnivalName}
+          </h1>
+          <p className="mt-0.5 text-xs text-zinc-500">
+            Capture stall contacts &amp; bookings here · run readings &amp; generate reports inside your Neumerology workspace
+          </p>
         </div>
 
-        {/* Reading Inputs */}
-        {checkType === 'numerology' ? (
+        <a
+          href={NEUMEROLOGY_WORKSPACE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-accent inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-medium whitespace-nowrap self-start sm:self-auto"
+        >
+          Open Neumerology Software
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      </div>
+
+      {/* Overview Metric Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={onOpenClients}
+          className="card-lift rounded-2xl border border-zinc-200/90 bg-white p-4 text-left"
+        >
+          <p className="text-xs text-zinc-500">Clients Captured</p>
+          <p className="mt-1 font-display text-3xl font-light text-[#1b1a17] tabular-nums">
+            {stats.totalContacts}{' '}
+            <span className="font-sans text-xs text-zinc-400">/ {settings.targetContacts}</span>
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenClients}
+          className="card-lift rounded-2xl border border-zinc-200/90 bg-white p-4 text-left"
+        >
+          <p className="text-xs text-zinc-500">Reports &amp; Orders</p>
+          <p className="mt-1 font-display text-3xl font-light text-[#1b1a17] tabular-nums">
+            {stats.reportsIssued}{' '}
+            <span className="font-sans text-xs text-zinc-400">/ {settings.targetMiniReports}</span>
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenBookings}
+          className="card-lift rounded-2xl border border-zinc-200/90 bg-white p-4 text-left"
+        >
+          <p className="text-xs text-zinc-500">Bookings</p>
+          <p className="mt-1 font-display text-3xl font-light text-[#1b1a17] tabular-nums">
+            {stats.totalBookings}{' '}
+            <span className="font-sans text-xs text-zinc-400">
+              {stats.pendingBookings > 0 ? `(${stats.pendingBookings} pending)` : `/ ${settings.targetBookings}`}
+            </span>
+          </p>
+        </button>
+
+        <div className="rounded-2xl border border-zinc-200/90 bg-white p-4">
+          <p className="text-xs text-zinc-500">Recorded Revenue</p>
+          <p className="mt-1 font-display text-3xl font-light text-[#1b1a17] tabular-nums">
+            ₹{stats.revenue.toLocaleString('en-IN')}
+          </p>
+        </div>
+      </div>
+
+      {/* Main 2-Column Workspace */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Quick Walk-In Client Intake */}
+        <form
+          onSubmit={handleSaveClient}
+          className="lg:col-span-7 rounded-2xl border border-zinc-200/90 bg-white p-5 sm:p-6 space-y-4"
+        >
+          <div className="border-b border-zinc-100 pb-4">
+            <p className="eyebrow">Stall Intake</p>
+            <h2 className="mt-1 font-display text-2xl font-normal text-[#1b1a17]">
+              Add walk-in client or report request
+            </h2>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              Save parent contact details, birth info for Neumerology, and optional report link in seconds.
+            </p>
+          </div>
+
           <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-[#7D5A3C]">
-                Child’s Name *
+              <label className="block text-xs font-medium text-zinc-600">
+                Parent / Client Name *
               </label>
               <input
                 type="text"
                 required
-                maxLength={80}
-                placeholder="e.g., Aarav"
-                value={childName}
-                onChange={(e) => setChildName(e.target.value)}
-                className="mt-1 w-full min-h-[46px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3.5 text-base focus:border-[#7B4FC4] focus:outline-none"
+                maxLength={100}
+                placeholder="Full name"
+                value={parentName}
+                onChange={(e) => setParentName(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#7D5A3C]">
-                Child DOB (optional)
+              <label className="block text-xs font-medium text-zinc-600">
+                WhatsApp Number *
               </label>
               <input
-                type="date"
-                value={childDob}
-                onChange={(e) => setChildDob(e.target.value)}
-                className="mt-1 w-full min-h-[46px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3.5 text-sm focus:border-[#7B4FC4] focus:outline-none"
+                type="tel"
+                required
+                maxLength={24}
+                placeholder="10-digit WhatsApp"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
-        ) : (
-          <div>
-            <p className="text-xs font-medium text-[#7D5A3C] mb-2 flex items-center gap-1.5">
-              <Compass className="h-3.5 w-3.5 text-[#7B4FC4]" />
-              Select Home Main Entrance Direction
-            </p>
-            <div className="grid grid-cols-4 gap-2">
-              {COMPASS_DIRECTIONS.map((dir) => (
-                <button
-                  key={dir}
-                  type="button"
-                  onClick={() => setDirection(dir)}
-                  className={`min-h-[46px] rounded-xl border text-sm font-semibold tabular-nums transition-colors ${
-                    direction === dir
-                      ? 'border-[#2F1758] bg-[#2F1758] text-[#F5EFE6]'
-                      : 'border-[#7D5A3C]/20 bg-white text-[#1A1A2E]'
-                  }`}
-                >
-                  {dir}
-                </button>
-              ))}
+
+          <div className="grid gap-3.5 sm:grid-cols-3">
+            <div>
+              <label className="block text-xs font-medium text-zinc-600">
+                Service Interest
+              </label>
+              <select
+                value={serviceInterest}
+                onChange={(e) => setServiceInterest(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
+              >
+                {GURU_KRIPA_SERVICES.map((svc) => (
+                  <option key={svc.id} value={svc.title}>
+                    {svc.number}. {svc.title}
+                  </option>
+                ))}
+              </select>
             </div>
-
-            {/* Optional Multimodal Entrance Photo Harmony Check */}
-            <div className="mt-3.5 rounded-xl border border-[#7D5A3C]/15 bg-white p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium text-[#2F1758]">
-                    Optional Entrance Photo Harmony Check
-                  </p>
-                  <p className="text-[11px] text-[#7D5A3C]">
-                    Evaluate natural light, openness, and warmth from a foyer photo
-                  </p>
-                </div>
-                <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#2F1758]/25 bg-[#FAF7F2] px-3 text-xs font-medium text-[#2F1758] hover:bg-[#F5EFE6] whitespace-nowrap">
-                  <Camera className="h-3.5 w-3.5 text-[#7B4FC4]" />
-                  <span>{photoChecking ? 'Evaluating...' : 'Upload Photo'}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={photoChecking}
-                    onChange={handleEntrancePhotoSelect}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-
-              {photoError && <p className="text-xs text-red-700">{photoError}</p>}
-
-              {(photoPreviewUrl || photoResult) && (
-                <div className="flex items-center gap-3 pt-1">
-                  {photoPreviewUrl && (
-                    <img
-                      src={photoPreviewUrl}
-                      alt="Home entrance preview"
-                      className="h-14 w-14 shrink-0 rounded-lg object-cover border border-[#7D5A3C]/20"
-                    />
-                  )}
-                  {photoResult && (
-                    <div className="min-w-0 text-xs space-y-0.5 tabular-nums">
-                      <p className="font-semibold text-[#2F1758]">
-                        Entrance Harmony Score: {photoResult.harmonyScore}/100
-                      </p>
-                      <p className="text-[#7D5A3C]">
-                        Light {Math.round(photoResult.brightLightingProb * 100)}% · Clutter-Free{' '}
-                        {Math.round(photoResult.clutterFreeProb * 100)}% · Warmth{' '}
-                        {Math.round(photoResult.naturalWarmthProb * 100)}%
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+            <div>
+              <label className="block text-xs font-medium text-zinc-600">
+                Child / Subject Name
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                placeholder="Optional (for reading)"
+                value={subjectName}
+                onChange={(e) => setSubjectName(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-600">
+                Date of Birth
+              </label>
+              <input
+                type="date"
+                value={subjectDob}
+                onChange={(e) => setSubjectDob(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
+              />
             </div>
           </div>
-        )}
 
-        {/* Parent Contact */}
-        <div className="grid gap-3.5 sm:grid-cols-2">
+          {/* Inquiry vs Paid Order */}
+          <div className="rounded-2xl border border-zinc-200 bg-[#fafafa] p-4 space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleOrderTypeChange('inquiry')}
+                className={`min-h-[40px] rounded-full border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                  orderType === 'inquiry'
+                    ? 'border-[#463f90] bg-[#463f90] text-white'
+                    : 'border-zinc-300 bg-white text-zinc-700'
+                }`}
+              >
+                Lead / Inquiry Only
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOrderTypeChange('report')}
+                className={`min-h-[40px] rounded-full border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                  orderType === 'report'
+                    ? 'border-[#c99e1e] bg-[#c99e1e] text-[#1b1a17]'
+                    : 'border-zinc-300 bg-white text-zinc-700'
+                }`}
+              >
+                Paid Report / Session
+              </button>
+            </div>
+
+            {orderType === 'report' && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600">
+                    Payment Method
+                  </label>
+                  <select
+                    value={paymentStatus}
+                    onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
+                    className="mt-1 w-full min-h-[42px] rounded-full border border-zinc-300 bg-white px-3.5 text-sm"
+                  >
+                    <option value="paid_upi">Paid via UPI</option>
+                    <option value="paid_cash">Paid in Cash</option>
+                    <option value="pending">Payment Pending</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600">
+                    Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500000}
+                    value={amountPaid}
+                    onChange={(e) => setAmountPaid(e.target.value)}
+                    className="mt-1 w-full min-h-[42px] rounded-full border border-zinc-300 bg-white px-4 text-sm tabular-nums"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Optional Neumerology Private Report Link */}
           <div>
-            <label className="block text-xs font-medium text-[#7D5A3C]">
-              Parent Name *
+            <label className="block text-xs font-medium text-zinc-600">
+              Neumerology Private Report Link <span className="font-normal text-zinc-400">(optional — paste after generating in your software)</span>
             </label>
+            <div className="relative mt-1">
+              <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="url"
+                maxLength={240}
+                placeholder="https://numerology-app-psi.vercel.app/..."
+                value={neumerologyReportUrl}
+                onChange={(e) => setNeumerologyReportUrl(e.target.value)}
+                className="w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] pl-10 pr-4 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Practitioner Note + Positive-Only Tone Guard */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-medium text-zinc-600">
+                Notes for Geetha Sree / Leena Jain
+              </label>
+              <button
+                type="button"
+                disabled={!practitionerNote.trim() || toneChecking}
+                onClick={handleCheckTone}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 text-[11px] font-medium text-[#463f90] hover:border-[#463f90] disabled:opacity-45 whitespace-nowrap"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {toneChecking ? 'Checking...' : 'Check Positive Tone'}
+              </button>
+            </div>
             <input
               type="text"
-              required
-              maxLength={100}
-              placeholder="Parent’s name"
-              value={parentName}
-              onChange={(e) => setParentName(e.target.value)}
-              className="mt-1 w-full min-h-[46px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3.5 text-base focus:border-[#7B4FC4] focus:outline-none"
+              maxLength={250}
+              placeholder="e.g., Interested in child name analysis + full PDF report"
+              value={practitionerNote}
+              onChange={(e) => {
+                setPractitionerNote(e.target.value);
+                if (toneResult) setToneResult(null);
+                if (toneError) setToneError('');
+              }}
+              className="w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-[#7D5A3C]">
-              WhatsApp Number *
-            </label>
-            <input
-              type="tel"
-              required
-              maxLength={24}
-              placeholder="10-digit WhatsApp"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              className="mt-1 w-full min-h-[46px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3.5 text-base tabular-nums focus:border-[#7B4FC4] focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Tier & Payment */}
-        <div className="rounded-xl border border-[#7D5A3C]/15 bg-white p-4 space-y-3.5">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleTierChange('free')}
-              className={`min-h-[44px] rounded-xl border px-3 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
-                tier === 'free'
-                  ? 'border-[#2F1758] bg-[#2F1758] text-[#F5EFE6]'
-                  : 'border-[#7D5A3C]/20 bg-[#FAF7F2] text-[#1A1A2E]'
-              }`}
-            >
-              Free Check Card
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTierChange('mini_report')}
-              className={`min-h-[44px] rounded-xl border px-3 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
-                tier === 'mini_report'
-                  ? 'border-[#C9A84C] bg-[#C9A84C] text-[#1A1A2E]'
-                  : 'border-[#7D5A3C]/20 bg-[#FAF7F2] text-[#1A1A2E]'
-              }`}
-            >
-              Paid Mini-Report
-            </button>
-          </div>
-
-          {tier === 'mini_report' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-[#7D5A3C]">
-                  Payment Method
-                </label>
-                <select
-                  value={paymentStatus}
-                  onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-                  className="mt-1 w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-[#FAF7F2] px-3 text-sm"
-                >
-                  <option value="paid_upi">Paid via UPI</option>
-                  <option value="paid_cash">Paid in Cash</option>
-                  <option value="pending">Payment Pending</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#7D5A3C]">
-                  Amount (₹) — editable
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={50000}
-                  value={amountPaid}
-                  onChange={(e) => setAmountPaid(e.target.value)}
-                  className="mt-1 w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-[#FAF7F2] px-3 text-sm tabular-nums"
-                />
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="block text-xs font-medium text-[#7D5A3C]">
-              Optional Practitioner Note (appears on keepsake)
-            </label>
-            <button
-              type="button"
-              disabled={!practitionerNote.trim() || toneChecking}
-              onClick={handleCheckTone}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#7D5A3C]/25 bg-white px-2.5 text-xs font-medium text-[#2F1758] hover:bg-[#F5EFE6] disabled:opacity-45 whitespace-nowrap"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#7B4FC4]" />
-              {toneChecking ? 'Checking Tone...' : 'Check Positive Tone'}
-            </button>
-          </div>
-          <input
-            type="text"
-            maxLength={250}
-            placeholder="e.g., Wonderful artistic spark — encourage morning reading!"
-            value={practitionerNote}
-            onChange={(e) => {
-              setPractitionerNote(e.target.value);
-              if (toneResult) setToneResult(null);
-              if (toneError) setToneError('');
-            }}
-            className="w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3.5 text-sm focus:border-[#7B4FC4] focus:outline-none"
-          />
-          {toneError && <p className="text-xs text-red-700">{toneError}</p>}
-          {toneResult && (
-            <p className="text-xs text-[#2F1758] tabular-nums">
-              <strong className={toneResult.isPositiveOnly ? 'text-[#2F1758]' : 'text-amber-800'}>
-                {toneResult.isPositiveOnly
-                  ? 'Positive-Only Verified'
-                  : 'Consider softening wording'}
-              </strong>{' '}
-              · Positive {Math.round(toneResult.positiveProbability * 100)}% · Plain Language{' '}
-              {Math.round(toneResult.plainLanguageProbability * 100)}% · Warmth{' '}
-              {toneResult.warmthScore}/100
-            </p>
-          )}
-        </div>
-
-        {error && <p className="text-xs text-red-700">{error}</p>}
-        {justSavedMsg && (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-[#2F1758]">
-            <Check className="h-4 w-4 text-[#C9A84C]" />
-            {justSavedMsg}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#2F1758] px-5 py-3 text-sm font-medium text-[#F5EFE6] transition-transform active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
-        >
-          <QrCode className="h-4 w-4 text-[#C9A84C]" />
-          {submitting ? 'Preparing Keepsake...' : 'Save Lead & Open QR / WhatsApp Delivery'}
-        </button>
-      </form>
-
-      {/* Right: Instant Verbal Reading Script & Preview */}
-      <div className="lg:col-span-5 space-y-4">
-        <div className="rounded-2xl bg-[#2F1758] p-5 sm:p-6 text-[#F5EFE6]">
-          <div className="flex items-center gap-2 text-xs text-[#C9A84C]">
-            <Sparkles className="h-4 w-4" />
-            Live Stall Reading Prompt (Positive-Only)
-          </div>
-
-          {checkType === 'numerology' ? (
-            numerology ? (
-              <div className="mt-4 space-y-4">
-                <div>
-                  <p className="text-xs text-[#F5EFE6]/70">
-                    {childName.trim()} · Compound {numerology.compoundTotal}
-                    {numerology.birthHarmonyNumber
-                      ? ` · Birth Harmony ${numerology.birthHarmonyNumber}`
-                      : ''}
-                  </p>
-                  <h3 className="mt-1 font-display text-3xl font-bold tabular-nums">
-                    Number {numerology.number} — {numerology.archetypeTitle}
-                  </h3>
-                </div>
-
-                <div className="border-t border-[#C9A84C]/30 pt-3">
-                  <p className="text-xs text-[#C9A84C]">Say to Parent (3 Strengths)</p>
-                  <p className="mt-1 text-base font-medium">
-                    {numerology.traits.join(' · ')}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-[#C9A84C]">Learning Rhythm</p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#F5EFE6]/85">
-                    {numerology.learningStyle}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-[#1A1A2E]/60 p-3.5 space-y-2 border border-[#C9A84C]/25">
-                  <p className="text-xs font-medium text-[#C9A84C]">
-                    Mini-Report Highlights
-                  </p>
-                  <p className="text-xs leading-relaxed text-[#F5EFE6]/90">
-                    {numerology.studyZoneTip}
-                  </p>
-                  <div className="flex items-center gap-3 pt-1 text-xs text-[#F5EFE6]/80">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className="h-3 w-3 rounded-full inline-block border border-white/30"
-                        style={{ backgroundColor: numerology.luckyColorHex }}
-                      />
-                      {numerology.luckyColorName}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>Best Day: {numerology.luckyDay}</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="py-10 text-center text-sm text-[#F5EFE6]/75">
-                Start typing a child’s name on the left to see their instant Lucky Number and talking points here.
-              </div>
-            )
-          ) : (
-            <div className="mt-4 space-y-4">
-              <div>
-                <p className="text-xs text-[#F5EFE6]/70">Home Entrance Harmony</p>
-                <h3 className="mt-1 font-display text-3xl font-bold">
-                  {vastu.fullLabel}
-                </h3>
-                <p className="font-display text-xl text-[#C9A84C]">{vastu.energySignature}</p>
-              </div>
-              <div className="border-t border-[#C9A84C]/30 pt-3">
-                <p className="text-xs text-[#C9A84C]">Positive Qualities</p>
-                <p className="mt-1 text-base font-medium">{vastu.traits.join(' · ')}</p>
-              </div>
-              <p className="text-sm leading-relaxed text-[#F5EFE6]/85">
-                {vastu.harmonyStrength}
+            {toneError && <p className="text-xs text-red-700">{toneError}</p>}
+            {toneResult && (
+              <p className="text-xs text-[#1b1a17] tabular-nums">
+                <strong className={toneResult.isPositiveOnly ? 'text-[#463f90]' : 'text-amber-700'}>
+                  {toneResult.isPositiveOnly
+                    ? 'Positive-Only Verified'
+                    : 'Consider gentler wording'}
+                </strong>{' '}
+                · Positive {Math.round(toneResult.positiveProbability * 100)}% · Plain Language{' '}
+                {Math.round(toneResult.plainLanguageProbability * 100)}% · Warmth{' '}
+                {toneResult.warmthScore}/100
               </p>
-              <div className="rounded-xl bg-[#1A1A2E]/60 p-3.5 border border-[#C9A84C]/25">
-                <p className="text-xs font-medium text-[#C9A84C]">Mini-Report Enhancement Tip</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#F5EFE6]/90">
-                  {vastu.gentleEnhancementTip}
-                </p>
-              </div>
+            )}
+          </div>
+
+          {error && <p className="text-xs text-red-700">{error}</p>}
+
+          {lastSaved && (
+            <div className="rounded-2xl border border-[#c99e1e]/40 bg-[#fafafa] p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-[#1b1a17]">
+                <Check className="h-4 w-4 text-[#c99e1e]" />
+                Saved {lastSaved.parentName} ({lastSaved.serviceInterest})
+              </p>
+              <a
+                href={buildWhatsAppUrl(
+                  lastSaved.whatsapp,
+                  lastSaved.reportUrl
+                    ? `Namaste ${lastSaved.parentName} ji, here is your personalized Guru Kripa report prepared by Geetha Sree & Leena Jain:\n${lastSaved.reportUrl}`
+                    : `Namaste ${lastSaved.parentName} ji! Thank you for connecting with Guru Kripa regarding ${lastSaved.serviceInterest}. We will share your details shortly.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#463f90] px-3.5 text-xs font-medium text-white whitespace-nowrap"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {lastSaved.reportUrl ? 'Send Report on WhatsApp' : 'Say Hello on WhatsApp'}
+              </a>
             </div>
           )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-accent w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium disabled:opacity-50 whitespace-nowrap"
+          >
+            <UserPlus className="h-4 w-4" />
+            {submitting ? 'Saving client...' : 'Save client to workspace'}
+          </button>
+        </form>
+
+        {/* Right: Neumerology Workflow Bridge + Recent Clients */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 space-y-3">
+            <p className="eyebrow">Connected Workflow</p>
+            <h3 className="font-display text-2xl font-normal text-[#1b1a17]">
+              Neumerology Practice Bridge
+            </h3>
+            <p className="text-xs leading-relaxed text-zinc-600">
+              1. Capture client name, DOB &amp; WhatsApp at the stall here.
+              <br />
+              2. Copy details with one tap and run the full reading inside{' '}
+              <strong className="font-medium text-[#1b1a17]">Neumerology</strong>.
+              <br />
+              3. Paste the private report link back onto the client record to send via WhatsApp.
+            </p>
+            <a
+              href={NEUMEROLOGY_WORKSPACE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-zinc-300 px-4 text-xs font-medium text-[#463f90] hover:border-[#463f90] transition-colors whitespace-nowrap"
+            >
+              Launch numerology-app-psi.vercel.app
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-xl font-normal text-[#1b1a17]">
+                Recent Clients
+              </h3>
+              <button
+                type="button"
+                onClick={onOpenClients}
+                className="text-xs font-medium text-[#463f90] hover:underline"
+              >
+                View all ({leads.length})
+              </button>
+            </div>
+
+            {recentLeads.length === 0 ? (
+              <p className="py-6 text-center text-xs text-zinc-500">
+                Clients you capture at the stall will appear here for 1-tap copy into Neumerology.
+              </p>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {recentLeads.map((lead) => (
+                  <div
+                    key={lead.id}
+                    className="py-2.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[#1b1a17] truncate">
+                        {lead.parentName}
+                      </p>
+                      <p className="text-xs text-zinc-500 truncate tabular-nums">
+                        {lead.childName ? `${lead.childName}${lead.childDob ? ` · ${lead.childDob}` : ''}` : lead.whatsapp}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyForNeumerology(lead)}
+                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border border-zinc-200 px-3 text-[11px] font-medium text-zinc-700 hover:border-[#463f90] hover:text-[#463f90] whitespace-nowrap"
+                    >
+                      <Copy className="h-3 w-3" />
+                      {copiedId === lead.id ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

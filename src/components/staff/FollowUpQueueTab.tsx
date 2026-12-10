@@ -70,19 +70,19 @@ export const FollowUpQueueTab: React.FC<FollowUpQueueTabProps> = ({
   > = {
     day0: {
       label: 'Same Day (Day 0)',
-      subtitle: 'Warm thank-you + child lucky number & keepsake card recap',
+      subtitle: 'Warm thank-you + private Neumerology report link or inquiry recap',
       recommendedHours: 0,
       pending: stageCounts.day0Pending,
     },
     '48h': {
       label: '48 Hours (Day 2)',
-      subtitle: 'Helpful tip + gentle invite for Mini-Report or consultation',
+      subtitle: 'Helpful follow-up + gentle invite for report walkthrough or session',
       recommendedHours: 48,
       pending: stageCounts.h48Pending,
     },
     day7: {
       label: '7 Days (Week 1)',
-      subtitle: 'Personal check-in + priority carnival-parent consultation slots',
+      subtitle: 'Personal check-in + priority consultation slots with Geetha Sree & Leena Jain',
       recommendedHours: 168,
       pending: stageCounts.day7Pending,
     },

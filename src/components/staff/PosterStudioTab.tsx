@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Contact, Download, FileImage, Printer } from 'lucide-react';
 import type { StallSettings } from '../../types';
 import { getPublicAppBaseUrl } from '../../lib/whatsapp';
 import {
@@ -9,18 +9,24 @@ import {
   type PosterServicesMode,
   type PosterTheme,
 } from '../CarnivalPoster';
+import { VisitingCardStudioPanel } from '../DigitalVisitingCard';
 
 interface PosterStudioTabProps {
   settings: StallSettings;
+  onPreviewLiveCard?: () => void;
 }
 
-export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({ settings }) => {
+export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({
+  settings,
+  onPreviewLiveCard,
+}) => {
+  const [studioMode, setStudioMode] = useState<'poster' | 'card'>('poster');
   const [theme, setTheme] = useState<PosterTheme>('midnight');
   const [logoVariant, setLogoVariant] = useState<PosterLogoVariant>('violet_lotus');
   const [servicesMode, setServicesMode] = useState<PosterServicesMode>('all_12');
   const [headline, setHeadline] = useState("WHAT'S YOUR CHILD'S LUCKY NUMBER?");
   const [subline, setSubline] = useState(
-    'Free 30-Second Child Name-Number & Home Entrance Vastu Check'
+    'Personalized Numerology, Name Analysis & 12 Holistic Consultations'
   );
   const [offerBanner, setOfferBanner] = useState(
     settings.showPricesPublicly
@@ -61,7 +67,44 @@ export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({ settings }) =>
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12 print:block">
+    <div className="space-y-5">
+      {/* Studio Mode Switcher: Carnival Poster vs Separate Digital Visiting Card QR */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white p-1">
+          <button
+            type="button"
+            onClick={() => setStudioMode('poster')}
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors whitespace-nowrap ${
+              studioMode === 'poster'
+                ? 'bg-[#463f90] text-white'
+                : 'text-zinc-600 hover:text-[#1b1a17]'
+            }`}
+          >
+            <FileImage className="h-3.5 w-3.5" />
+            Carnival Poster
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudioMode('card')}
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors whitespace-nowrap ${
+              studioMode === 'card'
+                ? 'bg-[#463f90] text-white'
+                : 'text-zinc-600 hover:text-[#1b1a17]'
+            }`}
+          >
+            <Contact className="h-3.5 w-3.5" />
+            Digital Visiting Card &amp; Separate QR
+          </button>
+        </div>
+      </div>
+
+      {studioMode === 'card' ? (
+        <VisitingCardStudioPanel
+          settings={settings}
+          onPreviewLiveCard={onPreviewLiveCard}
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-12 print:block">
       {/* Left: Poster Customizer (Hidden when printing) */}
       <div className="no-print lg:col-span-5 space-y-5">
         <div className="rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-5 space-y-4">
@@ -253,6 +296,8 @@ export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({ settings }) =>
           </div>
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 };

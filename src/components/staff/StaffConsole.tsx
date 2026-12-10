@@ -2,17 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ArrowLeft,
-  Box,
   Calendar,
+  ExternalLink,
   FileImage,
+  LayoutDashboard,
   LogOut,
   MessageSquare,
   Settings,
   ShieldAlert,
-  Sparkles,
   Users,
 } from 'lucide-react';
-import type { Booking, KeepsakeReport, Lead, StallSettings } from '../../types';
+import type { Booking, Lead, StallSettings } from '../../types';
 import {
   auth,
   checkIsAuthorizedStaff,
@@ -23,28 +23,28 @@ import {
   subscribeToLeads,
 } from '../../lib/firebase';
 import { LotusLogo } from '../LotusLogo';
-import { ReportDeliverySheet } from '../ReportDeliverySheet';
-import { QuickCheckTab } from './QuickCheckTab';
+import { SacredWheelMotif } from '../SacredWheelMotif';
+import { NEUMEROLOGY_WORKSPACE_URL, QuickCheckTab } from './QuickCheckTab';
 import { LeadsCrmTab } from './LeadsCrmTab';
 import { BookingsTab } from './BookingsTab';
 import { FollowUpQueueTab } from './FollowUpQueueTab';
 import { PosterStudioTab } from './PosterStudioTab';
 import { SettingsTab } from './SettingsTab';
 
-type StaffTab = 'quick' | 'leads' | 'bookings' | 'followups' | 'poster' | 'settings';
+type StaffTab = 'overview' | 'leads' | 'bookings' | 'followups' | 'poster' | 'settings';
 
 interface StaffConsoleProps {
   settings: StallSettings;
   onSettingsUpdated: (next: StallSettings) => void;
   onBackToParentPage: () => void;
-  onOpen3DStudio: () => void;
+  onOpenVisitingCard: () => void;
 }
 
 export const StaffConsole: React.FC<StaffConsoleProps> = ({
   settings,
   onSettingsUpdated,
   onBackToParentPage,
-  onOpen3DStudio,
+  onOpenVisitingCard,
 }) => {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -52,17 +52,10 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  const [activeTab, setActiveTab] = useState<StaffTab>('quick');
+  const [activeTab, setActiveTab] = useState<StaffTab>('overview');
   const [leads, setLeads] = useState<Lead[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [syncError, setSyncError] = useState('');
-
-  const [deliveryState, setDeliveryState] = useState<{
-    report: KeepsakeReport;
-    parentName: string;
-    whatsapp: string;
-  } | null>(null);
-
   const [prefillBookingLead, setPrefillBookingLead] = useState<Lead | null>(null);
 
   useEffect(() => {
@@ -90,7 +83,7 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
     setSyncError('');
     const unsubLeads = subscribeToLeads(
       (items) => setLeads(items),
-      () => setSyncError('Could not sync leads. Please verify staff permissions.')
+      () => setSyncError('Could not sync clients. Please verify staff permissions.')
     );
     const unsubBookings = subscribeToBookings(
       (items) => setBookings(items),
@@ -128,33 +121,38 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
     setActiveTab('bookings');
   };
 
-  // Loading auth state
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F5EFE6] flex flex-col items-center justify-center p-6 text-center">
-        <LotusLogo size={54} logoDataUrl={settings.logoDataUrl} />
-        <p className="mt-4 text-sm text-[#7D5A3C]">Checking staff sign-in...</p>
+      <div className="min-h-screen bg-[#fafafa] flex flex-col items-center justify-center p-6 text-center">
+        <LotusLogo size={48} logoDataUrl={settings.logoDataUrl} />
+        <p className="mt-4 text-xs text-zinc-500">Checking practice workspace sign-in...</p>
       </div>
     );
   }
 
-  // Staff Sign-In Gate
+  // Minimal Neumerology-style Sign-In Gate with Drifting Sacred Wheel
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#F5EFE6] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border border-[#C9A84C]/40 bg-[#FAF7F2] p-7 text-center space-y-5">
-          <div className="flex flex-col items-center">
-            <LotusLogo size={64} logoDataUrl={settings.logoDataUrl} />
-            <h1 className="mt-4 font-display text-3xl font-bold text-[#2F1758]">
-              Guru Kripa Stall Console
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#fafafa] p-6">
+        <SacredWheelMotif
+          size={760}
+          opacity={0.075}
+          className="absolute left-1/2 top-1/2"
+        />
+
+        <div className="rise relative w-full max-w-sm space-y-6 text-center">
+          <div className="flex flex-col items-center space-y-2">
+            <LotusLogo size={56} logoDataUrl={settings.logoDataUrl} />
+            <h1 className="font-display text-3xl font-light text-[#1b1a17]">
+              Guru Kripa
             </h1>
-            <p className="mt-1.5 text-sm text-[#7D5A3C]">
-              Sign in with your authorized Google account to manage leads, bookings, mini-report delivery, and follow-ups.
+            <p className="text-sm text-zinc-500">
+              Practice workspace — sign in to continue.
             </p>
           </div>
 
           {authError && (
-            <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
               {authError}
             </p>
           )}
@@ -163,7 +161,7 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
             type="button"
             disabled={authLoading}
             onClick={handleSignIn}
-            className="w-full min-h-[48px] rounded-xl bg-[#2F1758] px-5 py-3 text-sm font-medium text-[#F5EFE6] transition-opacity hover:opacity-95 disabled:opacity-50"
+            className="btn-accent w-full min-h-[46px] rounded-full px-5 py-2.5 text-sm font-medium disabled:opacity-60"
           >
             {authLoading ? 'Signing in...' : 'Sign in with Google'}
           </button>
@@ -171,42 +169,41 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
           <button
             type="button"
             onClick={onBackToParentPage}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-medium text-[#7D5A3C] hover:text-[#2F1758]"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#1b1a17]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Return to Parent QR Page
+            Return to Public Page
           </button>
         </div>
-      </div>
+      </main>
     );
   }
 
-  // Signed in but unauthorized account
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-[#F5EFE6] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border border-[#7D5A3C]/25 bg-[#FAF7F2] p-7 text-center space-y-4">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#7D5A3C]" />
-          <h1 className="font-display text-2xl font-bold text-[#2F1758]">
-            Staff Access Required
+      <div className="min-h-screen bg-[#fafafa] flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-7 text-center space-y-4">
+          <ShieldAlert className="mx-auto h-9 w-9 text-zinc-500" />
+          <h1 className="font-display text-2xl font-normal text-[#1b1a17]">
+            Practice Access Required
           </h1>
-          <p className="text-sm text-[#7D5A3C]">
-            Signed in as <strong>{user.email}</strong>. Customer leads and bookings are restricted to authorized Guru Kripa staff ({OWNER_EMAIL}).
+          <p className="text-sm text-zinc-600">
+            Signed in as <strong className="text-[#1b1a17]">{user.email}</strong>. Client leads and bookings are restricted to authorized Guru Kripa staff ({OWNER_EMAIL}).
           </p>
           <div className="flex flex-col gap-2.5 pt-2">
             <button
               type="button"
               onClick={handleSignOut}
-              className="w-full min-h-[46px] rounded-xl bg-[#2F1758] px-4 py-2.5 text-sm font-medium text-[#F5EFE6]"
+              className="btn-accent w-full min-h-[44px] rounded-full px-4 py-2 text-sm font-medium"
             >
               Switch Google Account
             </button>
             <button
               type="button"
               onClick={onBackToParentPage}
-              className="w-full min-h-[46px] rounded-xl border border-[#7D5A3C]/25 px-4 py-2.5 text-sm font-medium text-[#1A1A2E]"
+              className="w-full min-h-[44px] rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-[#1b1a17]"
             >
-              View Parent QR Page
+              Return to Public Page
             </button>
           </div>
         </div>
@@ -223,8 +220,8 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
     icon: React.ComponentType<{ className?: string }>;
     count?: number;
   }[] = [
-    { id: 'quick', label: 'Quick Check', icon: Sparkles },
-    { id: 'leads', label: 'Leads', icon: Users, count: leads.length },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'leads', label: 'Clients', icon: Users, count: leads.length },
     { id: 'bookings', label: 'Bookings', icon: Calendar, count: pendingBookings || undefined },
     { id: 'followups', label: 'Follow-Ups', icon: MessageSquare, count: pendingFollowUps || undefined },
     { id: 'poster', label: 'Poster', icon: FileImage },
@@ -234,18 +231,17 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
   const mobileNavItems = desktopNavItems.filter((item) => item.id !== 'poster');
 
   return (
-    <div className="min-h-screen bg-[#F5EFE6] text-[#1A1A2E] pb-24 md:pb-10 print:pb-0 print:bg-white">
-      {/* Compact Sticky Top Bar (<= 52px) */}
-      <header className="no-print sticky top-0 z-30 h-[52px] border-b border-[#7D5A3C]/15 bg-[#2F1758] text-[#F5EFE6]">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#fafafa] text-[#1b1a17] pb-24 md:pb-12 print:pb-0 print:bg-white">
+      {/* Clean Editorial Practice Header matching Neumerology */}
+      <header className="no-print sticky top-0 z-30 h-14 border-b border-zinc-200/90 bg-[#fafafa]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
-            <LotusLogo size={28} logoDataUrl={settings.logoDataUrl} showRings={false} />
-            <span className="font-display text-xl font-bold tracking-wide truncate">
-              Guru Kripa Stall
+            <LotusLogo size={28} logoDataUrl={settings.logoDataUrl} />
+            <span className="font-wordmark text-lg font-semibold tracking-tight text-[#1b1a17] truncate">
+              Guru Kripa
             </span>
           </div>
 
-          {/* Desktop inline tab bar */}
           <nav className="hidden md:flex items-center gap-1">
             {desktopNavItems.map((item) => {
               const Icon = item.icon;
@@ -255,10 +251,10 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[#F5EFE6] text-[#2F1758]'
-                      : 'text-[#F5EFE6]/80 hover:text-[#F5EFE6] hover:bg-white/10'
+                      ? 'bg-[#463f90] text-white'
+                      : 'text-zinc-600 hover:bg-zinc-100 hover:text-[#1b1a17]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -275,40 +271,41 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('poster')}
-              aria-label="Open Carnival Poster Studio"
-              className={`md:hidden inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap ${
+              aria-label="Open Carnival Poster"
+              className={`md:hidden inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 text-xs font-medium whitespace-nowrap ${
                 activeTab === 'poster'
-                  ? 'bg-[#F5EFE6] text-[#2F1758]'
-                  : 'border border-white/20 text-[#F5EFE6]'
+                  ? 'bg-[#463f90] text-white'
+                  : 'border border-zinc-300 text-zinc-700'
               }`}
             >
               <FileImage className="h-3.5 w-3.5" />
               <span>Poster</span>
             </button>
-            <button
-              type="button"
-              onClick={onOpen3DStudio}
-              aria-label="Open 3D Lotus and Vastu Compass"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/20 px-2.5 text-xs font-medium text-[#F5EFE6] hover:bg-white/10 whitespace-nowrap"
+
+            <a
+              href={NEUMEROLOGY_WORKSPACE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#463f90]/35 px-3 text-xs font-medium text-[#463f90] hover:bg-[#463f90]/5 whitespace-nowrap"
             >
-              <Box className="h-3.5 w-3.5 text-[#C9A84C]" />
-              <span className="hidden sm:inline">3D Booth</span>
-              <span className="sm:hidden">3D</span>
-            </button>
+              <span>Neumerology</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+
             <button
               type="button"
               onClick={onBackToParentPage}
-              className="inline-flex min-h-[36px] items-center rounded-lg border border-[#C9A84C]/50 px-2.5 sm:px-3 text-xs font-medium text-[#C9A84C] hover:bg-[#C9A84C]/10 whitespace-nowrap"
+              className="inline-flex min-h-[34px] items-center rounded-full border border-zinc-300 px-3 text-xs font-medium text-zinc-700 hover:text-[#1b1a17] whitespace-nowrap"
             >
-              <span className="hidden sm:inline">Parent View</span>
-              <span className="sm:hidden">QR</span>
+              Public
             </button>
+
             <button
               type="button"
               onClick={handleSignOut}
               aria-label="Sign out"
               title="Sign out"
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#F5EFE6]/80 hover:bg-white/10"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-[#1b1a17]"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -317,19 +314,20 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 print:max-w-none print:p-0">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 print:max-w-none print:p-0">
         {syncError && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+          <div className="no-print mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
             {syncError}
           </div>
         )}
 
-        {activeTab === 'quick' && (
+        {activeTab === 'overview' && (
           <QuickCheckTab
+            leads={leads}
+            bookings={bookings}
             settings={settings}
-            onReportReady={(report, parentName, whatsapp) =>
-              setDeliveryState({ report, parentName, whatsapp })
-            }
+            onOpenClients={() => setActiveTab('leads')}
+            onOpenBookings={() => setActiveTab('bookings')}
           />
         )}
 
@@ -338,9 +336,6 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
             leads={leads}
             bookings={bookings}
             settings={settings}
-            onOpenDelivery={(report, parentName, whatsapp) =>
-              setDeliveryState({ report, parentName, whatsapp })
-            }
             onQuickBookLead={handleQuickBookLead}
           />
         )}
@@ -358,17 +353,22 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
           <FollowUpQueueTab leads={leads} settings={settings} />
         )}
 
-        {activeTab === 'poster' && <PosterStudioTab settings={settings} />}
+        {activeTab === 'poster' && (
+          <PosterStudioTab
+            settings={settings}
+            onPreviewLiveCard={onOpenVisitingCard}
+          />
+        )}
 
         {activeTab === 'settings' && (
           <SettingsTab settings={settings} onSettingsSaved={onSettingsUpdated} />
         )}
       </main>
 
-      {/* Mobile Fixed Thumb-Zone Bottom Tab Bar */}
+      {/* Mobile Thumb-Zone Bottom Tab Bar */}
       <nav
         aria-label="Staff navigation"
-        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[#7D5A3C]/20 bg-[#FAF7F2]/95 backdrop-blur-md pb-safe"
+        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-zinc-200 bg-[#fafafa]/95 backdrop-blur-md pb-safe"
       >
         <div className="grid grid-cols-5 h-16 items-center">
           {mobileNavItems.map((item) => {
@@ -380,7 +380,7 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex flex-col items-center justify-center min-h-[48px] px-1 transition-colors ${
-                  active ? 'text-[#2F1758]' : 'text-[#7D5A3C]'
+                  active ? 'text-[#463f90]' : 'text-zinc-500'
                 }`}
               >
                 <Icon className="h-5 w-5" />
@@ -392,17 +392,6 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
           })}
         </div>
       </nav>
-
-      {/* Multi-Channel Mini-Report Delivery Bottom Sheet */}
-      {deliveryState && (
-        <ReportDeliverySheet
-          report={deliveryState.report}
-          parentName={deliveryState.parentName}
-          parentWhatsapp={deliveryState.whatsapp}
-          settings={settings}
-          onClose={() => setDeliveryState(null)}
-        />
-      )}
     </div>
   );
 };

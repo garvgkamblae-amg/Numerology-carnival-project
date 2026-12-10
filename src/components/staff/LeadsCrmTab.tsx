@@ -1,32 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import {
   CalendarPlus,
+  Check,
+  Copy,
   ExternalLink,
   Gauge,
-  QrCode,
+  Link2,
   Search,
   Trash2,
 } from 'lucide-react';
 import type {
   Booking,
-  KeepsakeReport,
   Lead,
   LeadStage,
   LeadTriageResult,
   PaymentStatus,
   StallSettings,
 } from '../../types';
+import { deleteLeadRecord, updateLeadRecord } from '../../lib/firebase';
 import {
-  createKeepsakeReport,
-  deleteLeadRecord,
-  fetchKeepsakeReport,
-  updateLeadRecord,
-} from '../../lib/firebase';
-import {
-  buildNumerologyReportDraft,
-  buildVastuReportDraft,
-} from '../../lib/numerologyVastu';
-import { buildWhatsAppUrl } from '../../lib/whatsapp';
+  buildWhatsAppUrl,
+  extractNeumerologyReportUrl,
+} from '../../lib/whatsapp';
 import {
   formatDecisionServiceLabel,
   formatExpertRouteLabel,
@@ -37,7 +32,6 @@ interface LeadsCrmTabProps {
   leads: Lead[];
   bookings: Booking[];
   settings: StallSettings;
-  onOpenDelivery: (report: KeepsakeReport, parentName: string, whatsapp: string) => void;
   onQuickBookLead: (lead: Lead) => void;
 }
 
@@ -56,20 +50,24 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
   leads,
   bookings,
   settings,
-  onOpenDelivery,
   onQuickBookLead,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [stageFilter, setStageFilter] = useState<'all' | LeadStage | 'qr'>('all');
+  const [stageFilter, setStageFilter] = useState<'all' | LeadStage>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const [linkingId, setLinkingId] = useState<string | null>(null);
+  const [linkDraft, setLinkDraft] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const [triageMap, setTriageMap] = useState<Record<string, LeadTriageResult>>({});
   const [scoringId, setScoringId] = useState<string | null>(null);
   const [triageErrorMap, setTriageErrorMap] = useState<Record<string, string>>({});
 
   const stats = useMemo(() => {
     const totalContacts = leads.length;
-    const miniReports = leads.filter(
+    const reportsIssued = leads.filter(
       (l) => l.stage === 'mini_report' || l.stage === 'booked'
     ).length;
     const totalBookings = bookings.length;
@@ -78,20 +76,19 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
       bookings
         .filter((b) => b.status === 'confirmed' || b.status === 'completed')
         .reduce((sum, b) => sum + (Number(b.feeAmount) || 0), 0);
-    return { totalContacts, miniReports, totalBookings, revenue };
+    return { totalContacts, reportsIssued, totalBookings, revenue };
   }, [leads, bookings]);
 
   const filteredLeads = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return leads.filter((lead) => {
-      if (stageFilter === 'qr' && lead.source !== 'qr_self_serve') return false;
-      if (stageFilter !== 'all' && stageFilter !== 'qr' && lead.stage !== stageFilter)
-        return false;
+      if (stageFilter !== 'all' && lead.stage !== stageFilter) return false;
       if (!q) return true;
       return (
         lead.parentName.toLowerCase().includes(q) ||
         lead.whatsapp.toLowerCase().includes(q) ||
-        (lead.childName || '').toLowerCase().includes(q)
+        (lead.childName || '').toLowerCase().includes(q) ||
+        (lead.notes || '').toLowerCase().includes(q)
       );
     });
   }, [leads, searchTerm, stageFilter]);
@@ -102,10 +99,7 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
       const updates: Partial<Lead> = { stage };
       if (stage === 'mini_report' && lead.paymentStatus === 'free') {
         updates.paymentStatus = 'paid_upi';
-        updates.amountPaid =
-          lead.checkType === 'vastu'
-            ? settings.vastuReportPrice || 149
-            : settings.childReportPrice || 149;
+        updates.amountPaid = settings.childReportPrice || 149;
       }
       await updateLeadRecord(lead.id, updates);
     } finally {
@@ -116,10 +110,7 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
   const handlePaymentChange = async (lead: Lead, paymentStatus: PaymentStatus) => {
     setBusyId(lead.id);
     try {
-      const defaultPrice =
-        lead.checkType === 'vastu'
-          ? settings.vastuReportPrice || 149
-          : settings.childReportPrice || 149;
+      const defaultPrice = settings.childReportPrice || 149;
       const amountPaid =
         paymentStatus === 'free' || paymentStatus === 'pending'
           ? 0
@@ -132,36 +123,42 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
     }
   };
 
-  const handleOpenOrGenerateKeepsake = async (lead: Lead) => {
+  const handleSaveReportLink = async (lead: Lead) => {
+    const trimmed = linkDraft.trim();
     setBusyId(lead.id);
     try {
-      if (lead.reportId) {
-        const existing = await fetchKeepsakeReport(lead.reportId);
-        if (existing) {
-          onOpenDelivery(existing, lead.parentName, lead.whatsapp);
-          return;
-        }
-      }
-      const tier = lead.stage === 'mini_report' || lead.stage === 'booked' ? 'mini_report' : 'free';
-      const draft =
-        lead.checkType === 'vastu' && lead.entranceDirection
-          ? buildVastuReportDraft(
-              lead.entranceDirection,
-              `${lead.parentName}’s Home`,
-              tier,
-              lead.notes || ''
-            )
-          : buildNumerologyReportDraft(
-              lead.childName || lead.parentName,
-              lead.childDob,
-              tier,
-              lead.notes || ''
-            );
-      const reportId = await createKeepsakeReport(draft);
-      await updateLeadRecord(lead.id, { reportId });
-      onOpenDelivery({ id: reportId, ...draft }, lead.parentName, lead.whatsapp);
+      const cleanedNotes = (lead.notes || '')
+        .replace(/Report:\s*https?:\/\/\S+/gi, '')
+        .replace(/\s*\|\s*\|/g, ' |')
+        .replace(/^\s*\|\s*|\s*\|\s*$/g, '')
+        .trim();
+      const nextNotes = trimmed
+        ? [cleanedNotes, `Report: ${trimmed}`].filter(Boolean).join(' | ').slice(0, 500)
+        : cleanedNotes;
+      await updateLeadRecord(lead.id, { notes: nextNotes });
+      setLinkingId(null);
+      setLinkDraft('');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleCopyForNeumerology = async (lead: Lead) => {
+    const text = [
+      `Client: ${lead.parentName}`,
+      lead.childName ? `Subject: ${lead.childName}` : '',
+      lead.childDob ? `DOB: ${lead.childDob}` : '',
+      `WhatsApp: ${lead.whatsapp}`,
+      lead.notes ? `Notes: ${lead.notes}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(lead.id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      // Ignore clipboard failures
     }
   };
 
@@ -196,105 +193,50 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
     }
   };
 
-  const pct = (val: number, target: number) =>
-    Math.min(100, Math.round((val / Math.max(1, target)) * 100));
-
   return (
     <div className="space-y-6">
-      {/* Carnival Funnel Progress KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-4">
-          <p className="text-xs text-[#7D5A3C]">Contacts Captured</p>
-          <p className="mt-1 font-display text-3xl font-bold text-[#2F1758] tabular-nums">
-            {stats.totalContacts}{' '}
-            <span className="text-sm font-sans font-normal text-[#7D5A3C]">
-              / {settings.targetContacts}
-            </span>
-          </p>
-          <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#7D5A3C]/15 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#2F1758]"
-              style={{ width: `${pct(stats.totalContacts, settings.targetContacts)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-4">
-          <p className="text-xs text-[#7D5A3C]">Mini-Reports Issued</p>
-          <p className="mt-1 font-display text-3xl font-bold text-[#2F1758] tabular-nums">
-            {stats.miniReports}{' '}
-            <span className="text-sm font-sans font-normal text-[#7D5A3C]">
-              / {settings.targetMiniReports}
-            </span>
-          </p>
-          <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#7D5A3C]/15 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#C9A84C]"
-              style={{ width: `${pct(stats.miniReports, settings.targetMiniReports)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-4">
-          <p className="text-xs text-[#7D5A3C]">Consultations Booked</p>
-          <p className="mt-1 font-display text-3xl font-bold text-[#2F1758] tabular-nums">
-            {stats.totalBookings}{' '}
-            <span className="text-sm font-sans font-normal text-[#7D5A3C]">
-              / {settings.targetBookings}
-            </span>
-          </p>
-          <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#7D5A3C]/15 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#7B4FC4]"
-              style={{ width: `${pct(stats.totalBookings, settings.targetBookings)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-4">
-          <p className="text-xs text-[#7D5A3C]">Recorded Revenue</p>
-          <p className="mt-1 font-display text-3xl font-bold text-[#2F1758] tabular-nums">
-            ₹{stats.revenue.toLocaleString('en-IN')}
-          </p>
-          <p className="mt-2 text-xs text-[#7D5A3C] tabular-nums">
-            {settings.stallFee > 0
-              ? `Net vs ₹${settings.stallFee} fee: ₹${(stats.revenue - settings.stallFee).toLocaleString('en-IN')}`
-              : 'Set stall fee in Settings for ROI'}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">Client Directory</p>
+          <h2 className="mt-1 font-display text-3xl font-light text-[#1b1a17]">
+            Clients &amp; Carnival Leads
+          </h2>
+          <p className="text-xs text-zinc-500 tabular-nums">
+            {stats.totalContacts} contacts · {stats.reportsIssued} reports · {stats.totalBookings} bookings · ₹{stats.revenue.toLocaleString('en-IN')} recorded
           </p>
         </div>
       </div>
 
-      {/* Search & Interactive Filter Bar */}
+      {/* Search & Stage Filter */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D5A3C]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="search"
-            placeholder="Search parent, child name, or WhatsApp..."
+            placeholder="Search client, subject name, WhatsApp, or notes..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-[#FAF7F2] pl-10 pr-4 text-sm focus:border-[#7B4FC4] focus:outline-none"
+            className="w-full min-h-[42px] rounded-full border border-zinc-300 bg-white pl-10 pr-4 text-sm focus:border-[#463f90] focus:outline-none"
           />
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-[#FAF7F2] p-1 border border-[#7D5A3C]/15">
+        <div className="flex items-center gap-1 overflow-x-auto rounded-full border border-zinc-200 bg-white p-1">
           {(
             [
               { id: 'all', label: 'All' },
-              { id: 'free_check', label: 'Free Check' },
-              { id: 'mini_report', label: 'Mini-Report' },
+              { id: 'new', label: 'New' },
+              { id: 'mini_report', label: 'Report Ordered' },
               { id: 'booked', label: 'Booked' },
-              { id: 'qr', label: 'QR Scans' },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setStageFilter(tab.id)}
-              className={`min-h-[38px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[34px] rounded-full px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 stageFilter === tab.id
-                  ? 'bg-[#2F1758] text-[#F5EFE6]'
-                  : 'text-[#7D5A3C] hover:text-[#1A1A2E]'
+                  ? 'bg-[#463f90] text-white'
+                  : 'text-zinc-600 hover:text-[#1b1a17]'
               }`}
             >
               {tab.label}
@@ -303,165 +245,230 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
         </div>
       </div>
 
-      {/* Customer Leads List */}
       {filteredLeads.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#7D5A3C]/30 bg-[#FAF7F2] p-10 text-center">
-          <p className="font-display text-2xl font-bold text-[#2F1758]">No contacts match yet</p>
-          <p className="mt-1 text-sm text-[#7D5A3C]">
-            Use the Quick Check tab at your stall—or let parents scan your QR code—and leads will appear here live.
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center">
+          <p className="font-display text-2xl font-light text-[#1b1a17]">
+            No clients match yet
+          </p>
+          <p className="mt-1 text-sm text-zinc-500">
+            Add walk-in contacts from Overview and attach their Neumerology report links here.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[#7D5A3C]/15 rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2]">
+        <div className="divide-y divide-zinc-200/80 rounded-2xl border border-zinc-200/90 bg-white">
           {filteredLeads.map((lead) => {
             const isBusy = busyId === lead.id;
-            const readingSummary =
-              lead.checkType === 'vastu'
-                ? `${lead.entranceDirection || 'Home'} Entrance Vastu`
-                : lead.childName
-                  ? `${lead.childName}${lead.luckyNumber ? ` · #${lead.luckyNumber}` : ''}`
-                  : 'Numerology Check';
+            const reportUrl = extractNeumerologyReportUrl(lead.notes);
+            const displayNotes = (lead.notes || '')
+              .replace(/Report:\s*https?:\/\/\S+/gi, '')
+              .replace(/\s*\|\s*$/g, '')
+              .trim();
 
             return (
               <div
                 key={lead.id}
-                className="p-4 sm:p-5 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between"
+                className="p-4 sm:p-5 space-y-3"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <h3 className="text-base font-semibold text-[#1A1A2E]">
-                      {lead.parentName}
-                    </h3>
-                    <span className="text-xs text-[#7D5A3C] tabular-nums">
-                      {lead.whatsapp}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#7D5A3C] tabular-nums">
-                    {readingSummary} · {lead.source === 'qr_self_serve' ? 'QR Self-Serve' : 'Stall Walk-Up'} · {formatShortTime(lead.createdAt)}
-                    {lead.amountPaid > 0 ? ` · ₹${lead.amountPaid}` : ''}
-                  </p>
-                  {lead.notes && (
-                    <p className="text-xs text-[#1A1A2E]/75 italic">“{lead.notes}”</p>
-                  )}
-                  {triageErrorMap[lead.id] && (
-                    <p className="text-xs text-red-700">{triageErrorMap[lead.id]}</p>
-                  )}
-                  {triageMap[lead.id] && (
-                    <p className="text-xs text-[#2F1758] tabular-nums pt-0.5">
-                      <strong className="font-semibold">
-                        Priority {triageMap[lead.id].readinessScore}/100
-                      </strong>{' '}
-                      · Suggested: {formatDecisionServiceLabel(triageMap[lead.id].bestService)} ·
-                      Route: {formatExpertRouteLabel(triageMap[lead.id].expertRoute)}
-                      {triageMap[lead.id].sameDayPriority >= 0.65
-                        ? ` · Same-Day Follow-Up (${Math.round(triageMap[lead.id].sameDayPriority * 100)}%)`
-                        : ''}
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <h3 className="text-base font-medium text-[#1b1a17]">
+                        {lead.parentName}
+                      </h3>
+                      <span className="text-xs text-zinc-500 tabular-nums">
+                        {lead.whatsapp}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 tabular-nums">
+                      {lead.childName ? `Subject: ${lead.childName}` : 'Client Inquiry'}
+                      {lead.childDob ? ` · DOB ${lead.childDob}` : ''}
+                      {' · '}
+                      {formatShortTime(lead.createdAt)}
+                      {lead.amountPaid > 0 ? ` · ₹${lead.amountPaid}` : ''}
                     </p>
-                  )}
-                </div>
-
-                {/* Controls */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label={`Stage for ${lead.parentName}`}
-                    disabled={isBusy}
-                    value={lead.stage}
-                    onChange={(e) => handleStageChange(lead, e.target.value as LeadStage)}
-                    className="min-h-[40px] rounded-xl border border-[#7D5A3C]/25 bg-white px-2.5 text-xs font-medium text-[#2F1758]"
-                  >
-                    <option value="new">New Lead</option>
-                    <option value="free_check">Free Check</option>
-                    <option value="mini_report">Mini-Report</option>
-                    <option value="booked">Booked</option>
-                  </select>
-
-                  <select
-                    aria-label={`Payment for ${lead.parentName}`}
-                    disabled={isBusy}
-                    value={lead.paymentStatus}
-                    onChange={(e) =>
-                      handlePaymentChange(lead, e.target.value as PaymentStatus)
-                    }
-                    className="min-h-[40px] rounded-xl border border-[#7D5A3C]/25 bg-white px-2.5 text-xs text-[#1A1A2E]"
-                  >
-                    <option value="free">Free</option>
-                    <option value="pending">Pending ₹</option>
-                    <option value="paid_upi">Paid UPI</option>
-                    <option value="paid_cash">Paid Cash</option>
-                  </select>
-
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => handleOpenOrGenerateKeepsake(lead)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2F1758] px-3 text-xs font-medium text-[#F5EFE6] whitespace-nowrap disabled:opacity-50"
-                  >
-                    <QrCode className="h-3.5 w-3.5 text-[#C9A84C]" />
-                    Deliver Card
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={scoringId === lead.id}
-                    onClick={() => handleScoreLead(lead)}
-                    title="Score lead readiness and suggested expert"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#C9A84C]/55 bg-white px-3 text-xs font-medium text-[#2F1758] hover:bg-[#F5EFE6] disabled:opacity-50 whitespace-nowrap"
-                  >
-                    <Gauge className="h-3.5 w-3.5 text-[#7B4FC4]" />
-                    {scoringId === lead.id ? 'Scoring...' : 'Score Priority'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onQuickBookLead(lead)}
-                    title="Create booking for this parent"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#7D5A3C]/25 bg-white px-3 text-xs font-medium text-[#2F1758] hover:bg-[#F5EFE6] whitespace-nowrap"
-                  >
-                    <CalendarPlus className="h-3.5 w-3.5" />
-                    Book
-                  </button>
-
-                  <a
-                    href={buildWhatsAppUrl(
-                      lead.whatsapp,
-                      `Namaste ${lead.parentName} ji! Warm regards from Guru Kripa.`
+                    {displayNotes && (
+                      <p className="text-xs text-zinc-600">{displayNotes}</p>
                     )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Message ${lead.parentName} on WhatsApp`}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#7D5A3C]/25 bg-white text-[#2F1758] hover:bg-[#F5EFE6]"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
+                    {reportUrl && (
+                      <p className="text-xs text-[#463f90] truncate">
+                        Neumerology Report:{' '}
+                        <a
+                          href={reportUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline"
+                        >
+                          {reportUrl}
+                        </a>
+                      </p>
+                    )}
+                    {triageErrorMap[lead.id] && (
+                      <p className="text-xs text-red-700">{triageErrorMap[lead.id]}</p>
+                    )}
+                    {triageMap[lead.id] && (
+                      <p className="text-xs text-[#463f90] tabular-nums pt-0.5">
+                        <strong className="font-semibold">
+                          Priority {triageMap[lead.id].readinessScore}/100
+                        </strong>{' '}
+                        · Suggested: {formatDecisionServiceLabel(triageMap[lead.id].bestService)} ·
+                        Route: {formatExpertRouteLabel(triageMap[lead.id].expertRoute)}
+                        {triageMap[lead.id].sameDayPriority >= 0.65
+                          ? ` · Same-Day Follow-Up (${Math.round(triageMap[lead.id].sameDayPriority * 100)}%)`
+                          : ''}
+                      </p>
+                    )}
+                  </div>
 
-                  {confirmDeleteId === lead.id ? (
-                    <div className="flex items-center gap-1">
+                  {/* Controls */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label={`Stage for ${lead.parentName}`}
+                      disabled={isBusy}
+                      value={lead.stage}
+                      onChange={(e) => handleStageChange(lead, e.target.value as LeadStage)}
+                      className="min-h-[38px] rounded-full border border-zinc-300 bg-[#fafafa] px-3 text-xs font-medium text-[#1b1a17]"
+                    >
+                      <option value="new">New Lead</option>
+                      <option value="free_check">Contacted</option>
+                      <option value="mini_report">Report Ordered</option>
+                      <option value="booked">Booked</option>
+                    </select>
+
+                    <select
+                      aria-label={`Payment for ${lead.parentName}`}
+                      disabled={isBusy}
+                      value={lead.paymentStatus}
+                      onChange={(e) =>
+                        handlePaymentChange(lead, e.target.value as PaymentStatus)
+                      }
+                      className="min-h-[38px] rounded-full border border-zinc-300 bg-[#fafafa] px-3 text-xs text-[#1b1a17]"
+                    >
+                      <option value="free">Inquiry</option>
+                      <option value="pending">Pending ₹</option>
+                      <option value="paid_upi">Paid UPI</option>
+                      <option value="paid_cash">Paid Cash</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyForNeumerology(lead)}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-700 hover:border-[#463f90] hover:text-[#463f90] whitespace-nowrap"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      {copiedId === lead.id ? 'Copied' : 'Copy'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (linkingId === lead.id) {
+                          setLinkingId(null);
+                        } else {
+                          setLinkingId(lead.id);
+                          setLinkDraft(reportUrl || '');
+                        }
+                      }}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-zinc-300 bg-white px-3 text-xs font-medium text-[#463f90] hover:border-[#463f90] whitespace-nowrap"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      {reportUrl ? 'Edit Link' : 'Attach Report'}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={scoringId === lead.id}
+                      onClick={() => handleScoreLead(lead)}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-[#c99e1e]/55 bg-white px-3 text-xs font-medium text-[#1b1a17] hover:border-[#c99e1e] disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <Gauge className="h-3.5 w-3.5 text-[#463f90]" />
+                      {scoringId === lead.id ? 'Scoring...' : 'Priority'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onQuickBookLead(lead)}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-zinc-300 bg-white px-3 text-xs font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5" />
+                      Book
+                    </button>
+
+                    <a
+                      href={buildWhatsAppUrl(
+                        lead.whatsapp,
+                        reportUrl
+                          ? `Namaste ${lead.parentName} ji, here is your personalized Guru Kripa report from Geetha Sree & Leena Jain:\n${reportUrl}`
+                          : `Namaste ${lead.parentName} ji! Warm regards from Guru Kripa.`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Message ${lead.parentName} on WhatsApp`}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#463f90] px-3 text-xs font-medium text-white whitespace-nowrap"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {reportUrl ? 'Send Report' : 'WhatsApp'}
+                    </a>
+
+                    {confirmDeleteId === lead.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(lead.id)}
+                          className="min-h-[36px] rounded-full bg-red-700 px-3 text-xs font-medium text-white"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="min-h-[36px] rounded-full border border-zinc-300 px-2.5 text-xs text-zinc-600"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => handleDelete(lead.id)}
-                        className="min-h-[40px] rounded-xl bg-red-700 px-3 text-xs font-medium text-white"
+                        onClick={() => setConfirmDeleteId(lead.id)}
+                        aria-label={`Remove ${lead.parentName}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 hover:bg-red-50 hover:text-red-700"
                       >
-                        Confirm
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Inline Neumerology Report Link Drawer */}
+                {linkingId === lead.id && (
+                  <div className="flex flex-col gap-2 rounded-2xl border border-zinc-200 bg-[#fafafa] p-3 sm:flex-row sm:items-center">
+                    <input
+                      type="url"
+                      placeholder="Paste private report link from numerology-app-psi.vercel.app..."
+                      value={linkDraft}
+                      onChange={(e) => setLinkDraft(e.target.value)}
+                      className="flex-1 min-h-[38px] rounded-full border border-zinc-300 bg-white px-4 text-xs focus:border-[#463f90] focus:outline-none"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleSaveReportLink(lead)}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#463f90] px-4 text-xs font-medium text-white whitespace-nowrap"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Save Link
                       </button>
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[40px] rounded-xl border border-[#7D5A3C]/25 px-2.5 text-xs text-[#7D5A3C]"
+                        onClick={() => setLinkingId(null)}
+                        className="min-h-[38px] rounded-full border border-zinc-300 px-3 text-xs text-zinc-600"
                       >
                         Cancel
                       </button>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(lead.id)}
-                      aria-label={`Remove ${lead.parentName}`}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#7D5A3C] hover:bg-red-50 hover:text-red-700"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             );
           })}
