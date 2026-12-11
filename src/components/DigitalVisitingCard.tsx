@@ -63,22 +63,29 @@ export const VisitingCardVisual: React.FC<VisitingCardVisualProps> = ({
         }`}
       />
 
-      <div className="relative z-10 p-6 sm:p-7 space-y-5">
+      <div className="relative z-10 p-5 sm:p-7 space-y-4 sm:space-y-5">
         {/* Top Pass Strip */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <LotusLogo size={48} logoDataUrl={settings.logoDataUrl} />
+            <LotusLogo size={44} logoDataUrl={settings.logoDataUrl} />
             <div className="min-w-0">
               <h1
-                className={`font-wordmark text-2xl sm:text-3xl font-bold tracking-[0.1em] leading-none ${
+                className={`font-wordmark text-xl sm:text-2xl font-bold tracking-[0.06em] leading-tight ${
                   dark ? 'text-[#F5EFE6]' : 'text-[#2F1758]'
                 }`}
               >
-                GURU KRIPA
+                GK CONSULTATION &amp; SERVICES
               </h1>
               <p
-                className={`mt-1 text-[11px] font-light tracking-[0.12em] ${
-                  dark ? 'text-[#C9A84C]' : 'text-[#7D5A3C]'
+                className={`mt-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] ${
+                  dark ? 'text-[#E7CB78]' : 'text-[#463f90]'
+                }`}
+              >
+                By Guru Krupa
+              </p>
+              <p
+                className={`mt-0.5 text-[11px] font-light tracking-[0.08em] ${
+                  dark ? 'text-[#C9A84C]/90' : 'text-[#7D5A3C]'
                 }`}
               >
                 Ancient wisdom. Modern clarity.
@@ -242,8 +249,8 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
 
   const handleShareCard = async () => {
     const shareData = {
-      title: 'Guru Kripa — Digital Visiting Card',
-      text: 'Guru Kripa (Geitasre & Leena Jain) — Ancient wisdom. Modern clarity. Save our contact or book a consultation:',
+      title: 'GK Consultation & Services — Guru Krupa',
+      text: 'GK Consultation & Services by Guru Krupa (Geitasre & Leena Jain) — Ancient wisdom. Modern clarity. Save our contact or book a consultation:',
       url: cardUrl,
     };
     if (navigator.share) {
@@ -272,21 +279,21 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
       />
 
       <header className="relative z-10 border-b border-zinc-200/80 bg-[#fafafa]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-12 sm:h-14 max-w-xl items-center justify-between gap-3 px-4">
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-[#1b1a17] whitespace-nowrap"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-[#1b1a17] whitespace-nowrap"
           >
             <ArrowLeft className="h-4 w-4" />
-            Guru Kripa
+            GK Consultation &amp; Services
           </button>
 
-          <div className="inline-flex items-center rounded-full border border-zinc-200 bg-white p-0.5 text-[11px]">
+          <div className="inline-flex items-center rounded-full border border-zinc-200 bg-white p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setTheme('midnight')}
-              className={`min-h-[30px] rounded-full px-3 font-medium transition-colors ${
+              className={`min-h-[34px] rounded-full px-3 font-medium transition-colors ${
                 theme === 'midnight'
                   ? 'bg-[#2F1758] text-[#F5EFE6]'
                   : 'text-zinc-600'
@@ -297,7 +304,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
             <button
               type="button"
               onClick={() => setTheme('ivory')}
-              className={`min-h-[30px] rounded-full px-3 font-medium transition-colors ${
+              className={`min-h-[34px] rounded-full px-3 font-medium transition-colors ${
                 theme === 'ivory'
                   ? 'bg-[#463f90] text-white'
                   : 'text-zinc-600'
@@ -309,7 +316,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-md px-4 py-7 pb-14 space-y-5">
+      <main className="relative z-10 mx-auto max-w-md px-4 py-5 pb-safe sm:py-7 sm:pb-14 space-y-4 sm:space-y-5">
         <VisitingCardVisual
           settings={settings}
           theme={theme}
@@ -340,7 +347,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
             <a
               href={buildWhatsAppUrl(
                 GURU_KRIPA_EXPERTS[0].phone,
-                'Namaste Geitasre ji! I saved the Guru Kripa Digital Visiting Card and would love to connect.'
+                'Namaste Geitasre ji! I saved the GK Consultation & Services (Guru Krupa) Digital Visiting Card and would love to connect.'
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -353,7 +360,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
             <a
               href={buildWhatsAppUrl(
                 GURU_KRIPA_EXPERTS[1].phone,
-                'Namaste Leena Jain ji! I saved the Guru Kripa Digital Visiting Card and would love to connect.'
+                'Namaste Leena Jain ji! I saved the GK Consultation & Services (Guru Krupa) Digital Visiting Card and would love to connect.'
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -409,7 +416,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
             <button
               type="button"
               onClick={() => setShowQrModal((v) => !v)}
-              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-[#fafafa] px-3 text-xs font-medium text-zinc-700 hover:border-[#463f90] whitespace-nowrap"
+              className="min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-[#fafafa] px-3 text-xs font-medium text-zinc-700 hover:border-[#463f90] whitespace-nowrap"
             >
               <QrCode className="h-3.5 w-3.5" />
               {showQrModal ? 'Hide Card QR' : 'Show Card QR'}
@@ -418,7 +425,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
             <button
               type="button"
               onClick={() => void handleShareCard()}
-              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-[#fafafa] px-3 text-xs font-medium text-zinc-700 hover:border-[#463f90] whitespace-nowrap"
+              className="min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-[#fafafa] px-3 text-xs font-medium text-zinc-700 hover:border-[#463f90] whitespace-nowrap"
             >
               {copiedLink ? (
                 <>
@@ -436,7 +443,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
         </div>
 
         <p className="text-center text-[11px] leading-relaxed text-zinc-500">
-          Tip: On iPhone or Android, open the downloaded <strong className="font-medium text-zinc-700">.vcf</strong> file to add Guru Kripa straight to Contacts, or use your browser’s <strong className="font-medium text-zinc-700">Add to Home Screen</strong> to keep this card like a wallet pass.
+          Tip: On iPhone or Android, open the downloaded <strong className="font-medium text-zinc-700">.vcf</strong> file to add Guru Krupa straight to Contacts, or use your browser’s <strong className="font-medium text-zinc-700">Add to Home Screen</strong> to keep this card like a wallet pass.
         </p>
       </main>
     </div>
@@ -491,7 +498,7 @@ export const VisitingCardStudioPanel: React.FC<VisitingCardStudioPanelProps> = (
               Digital Visiting Card &amp; Separate QR
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-zinc-600">
-              This QR points directly to your standalone Digital Visiting Card (<span className="font-mono text-[11px]">#card</span>)—separate from your main carnival landing page QR—so visitors can save Guru Kripa to their phone contacts in one tap.
+              This QR points directly to your standalone Digital Visiting Card (<span className="font-mono text-[11px]">#card</span>)—separate from your main carnival landing page QR—so visitors can save Guru Krupa to their phone contacts in one tap.
             </p>
           </div>
 
@@ -500,9 +507,9 @@ export const VisitingCardStudioPanel: React.FC<VisitingCardStudioPanelProps> = (
             <QrCodeCanvas
               value={cardUrl}
               size={196}
-              downloadName="guru-kripa-visiting-card-qr.png"
+              downloadName="guru-krupa-visiting-card-qr.png"
               showDownload
-              caption="Separate QR Code — opens Guru Kripa Digital Visiting Card directly"
+              caption="Separate QR Code — opens Guru Krupa Digital Visiting Card directly"
             />
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <button

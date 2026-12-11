@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import {
   signOutStaff,
   subscribeToBookings,
   subscribeToLeads,
+  syncBookingToLead,
 } from '../../lib/firebase';
 import { LotusLogo } from '../LotusLogo';
 import { SacredWheelMotif } from '../SacredWheelMotif';
@@ -53,9 +54,11 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
 
   const [activeTab, setActiveTab] = useState<StaffTab>('overview');
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [leadsLoaded, setLeadsLoaded] = useState(false);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [syncError, setSyncError] = useState('');
   const [prefillBookingLead, setPrefillBookingLead] = useState<Lead | null>(null);
+  const syncedBookingIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
@@ -75,13 +78,18 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
   useEffect(() => {
     if (!authReady || !uid || !isAuthorized) {
       setLeads([]);
+      setLeadsLoaded(false);
       setBookings([]);
+      syncedBookingIdsRef.current.clear();
       return;
     }
 
     setSyncError('');
     const unsubLeads = subscribeToLeads(
-      (items) => setLeads(items),
+      (items) => {
+        setLeads(items);
+        setLeadsLoaded(true);
+      },
       () => setSyncError('Could not sync clients. Please verify staff permissions.')
     );
     const unsubBookings = subscribeToBookings(
@@ -94,6 +102,24 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
       unsubBookings();
     };
   }, [authReady, uid, isAuthorized]);
+
+  useEffect(() => {
+    if (!authReady || !uid || !isAuthorized || !leadsLoaded || bookings.length === 0) {
+      return;
+    }
+
+    const unlinked = bookings.filter(
+      (b) => !b.leadId && !syncedBookingIdsRef.current.has(b.id)
+    );
+    if (unlinked.length === 0) return;
+
+    for (const booking of unlinked) {
+      syncedBookingIdsRef.current.add(booking.id);
+      void syncBookingToLead(booking, leads).catch((err) => {
+        console.warn('Could not sync booking into client queue:', err);
+      });
+    }
+  }, [authReady, uid, isAuthorized, leadsLoaded, bookings, leads]);
 
   const handleSignIn = async () => {
     setAuthLoading(true);
@@ -142,11 +168,11 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
         <div className="rise relative w-full max-w-sm space-y-6 text-center">
           <div className="flex flex-col items-center space-y-2">
             <LotusLogo size={56} logoDataUrl={settings.logoDataUrl} />
-            <h1 className="font-display text-3xl font-light text-[#1b1a17]">
-              Guru Kripa
+            <h1 className="font-display text-2xl sm:text-3xl font-light text-[#1b1a17]">
+              GK Consultation &amp; Services
             </h1>
             <p className="text-sm text-zinc-500">
-              Practice workspace — sign in to continue.
+              By Guru Krupa — sign in to continue.
             </p>
           </div>
 
@@ -187,7 +213,7 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
             Practice Access Required
           </h1>
           <p className="text-sm text-zinc-600">
-            Signed in as <strong className="text-[#1b1a17]">{user.email}</strong>. This workspace is restricted to authorized Guru Kripa staff only.
+            Signed in as <strong className="text-[#1b1a17]">{user.email}</strong>. This workspace is restricted to authorized Guru Krupa staff only.
           </p>
           <div className="flex flex-col gap-2.5 pt-2">
             <button
@@ -236,8 +262,8 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <LotusLogo size={28} logoDataUrl={settings.logoDataUrl} />
-            <span className="font-wordmark text-lg font-semibold tracking-tight text-[#1b1a17] truncate">
-              Guru Kripa
+            <span className="font-wordmark text-base sm:text-lg font-semibold tracking-tight text-[#1b1a17] truncate">
+              GK Consultation &amp; Services
             </span>
           </div>
 

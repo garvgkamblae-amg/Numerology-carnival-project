@@ -33,7 +33,7 @@ const CORE_6_SERVICES = GURU_KRIPA_SERVICES.filter((s) => s.category === 'core')
 const SYMBOLIC_6_SERVICES = GURU_KRIPA_SERVICES.filter((s) => s.category === 'deeper');
 
 /**
- * Luxury 3:4 portrait laminated Stall Table Menu Card displaying all 12 Guru Kripa
+ * Luxury 3:4 portrait laminated Stall Table Menu Card displaying all 12 Guru Krupa
  * consultations, optional prices, event date (12th December 2026), and expert contacts.
  */
 export const StallMenuCard: React.FC<StallMenuCardProps> = ({
@@ -50,7 +50,7 @@ export const StallMenuCard: React.FC<StallMenuCardProps> = ({
 
   return (
     <article
-      aria-label="Guru Kripa Stall Table Menu Card"
+      aria-label="Guru Krupa Stall Table Menu Card"
       className={`printable-poster-sheet relative mx-auto w-full aspect-[3/4] overflow-hidden select-none flex flex-col justify-between p-6 sm:p-8 print:p-9 ${
         dark ? 'bg-[#1D113C] text-[#F5EFE6]' : 'bg-[#FAF5EB] text-[#1b1a17]'
       }`}
@@ -95,24 +95,24 @@ export const StallMenuCard: React.FC<StallMenuCardProps> = ({
         <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-[#F5F3F0] ring-2 ring-[#C9A84C] overflow-hidden flex items-center justify-center">
           <img
             src={logoSrc}
-            alt="Guru Kripa logo"
+            alt="Guru Krupa logo"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover scale-[1.04]"
           />
         </div>
         <h1
-          className={`mt-1.5 font-wordmark text-2xl sm:text-3xl font-bold tracking-[0.14em] leading-none ${
+          className={`mt-1.5 font-wordmark text-xl sm:text-2xl font-bold tracking-[0.08em] leading-tight ${
             dark ? 'text-[#FAF5EB]' : 'text-[#2F1758]'
           }`}
         >
-          GURU KRIPA
+          GK CONSULTATION &amp; SERVICES
         </h1>
         <p
-          className={`mt-1 text-[10px] sm:text-[11px] font-light tracking-[0.16em] uppercase ${
+          className={`mt-1 text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase ${
             dark ? 'text-[#E7CB78]' : 'text-[#7D5A3C]'
           }`}
         >
-          Consultation Menu · {settings.eventDate || '12th December 2026'}
+          By Guru Krupa · {settings.eventDate || '12th December 2026'}
         </p>
         <p
           className={`mt-1 text-[10px] sm:text-xs ${
@@ -371,13 +371,13 @@ export async function downloadMenuCardPng(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = dark ? '#FAF5EB' : '#2F1758';
-  ctx.font = '700 88px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('GURU KRIPA', cx, 344);
+  ctx.font = '700 68px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('GK CONSULTATION & SERVICES', cx, 344);
 
   ctx.fillStyle = dark ? '#E7CB78' : '#7D5A3C';
   ctx.font = '500 26px "Jost", sans-serif';
   ctx.fillText(
-    `CONSULTATION MENU  ·  ${(options.settings.eventDate || '12th December 2026').toUpperCase()}`,
+    `BY GURU KRUPA  ·  ${(options.settings.eventDate || '12th December 2026').toUpperCase()}`,
     cx,
     390
   );
@@ -521,7 +521,7 @@ export async function downloadMenuCardPng(
   );
 
   const link = document.createElement('a');
-  link.download = `guru-kripa-menu-card-${options.theme}.png`;
+  link.download = `guru-krupa-menu-card-${options.theme}.png`;
   link.href = canvas.toDataURL('image/png');
   document.body.appendChild(link);
   link.click();

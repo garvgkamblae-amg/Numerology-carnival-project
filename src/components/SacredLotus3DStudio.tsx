@@ -832,7 +832,7 @@ export const SacredLotus3DStudio: React.FC<SacredLotus3DStudioProps> = ({
             onClick={onExit}
             className="mt-5 min-h-[46px] rounded-xl bg-[#C9A84C] px-5 py-2.5 text-sm font-semibold text-[#1A1A2E]"
           >
-            Back to Guru Kripa
+            Back to Guru Krupa
           </button>
         </div>
       )}
@@ -849,7 +849,7 @@ export const SacredLotus3DStudio: React.FC<SacredLotus3DStudioProps> = ({
         </button>
         <div className="pr-1">
           <p className="font-display text-lg font-bold leading-tight text-[#F5EFE6]">
-            Guru Kripa 3D Sanctuary
+            Guru Krupa 3D Sanctuary
           </p>
           <p className="text-[11px] text-[#C9A84C]">
             {mode === 'vastu'

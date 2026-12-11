@@ -22,10 +22,13 @@ export const KeepsakeCard: React.FC<KeepsakeCardProps> = ({
         {/* Top brand seal */}
         <div className="flex flex-col items-center text-center">
           <LotusLogo size={compact ? 42 : 52} logoDataUrl={settings.logoDataUrl} />
-          <div className="mt-2 font-display text-2xl font-bold tracking-wide text-[#F5EFE6]">
-            Guru Kripa
+          <div className="mt-2 font-display text-xl sm:text-2xl font-bold tracking-wide text-[#F5EFE6]">
+            GK Consultation &amp; Services
           </div>
-          <div className="text-xs font-light tracking-wide text-[#C9A84C]">
+          <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E7CB78]">
+            By Guru Krupa
+          </div>
+          <div className="mt-0.5 text-xs font-light tracking-wide text-[#C9A84C]">
             Ancient wisdom. Modern clarity.
           </div>
         </div>
@@ -118,7 +121,7 @@ export const KeepsakeCard: React.FC<KeepsakeCardProps> = ({
               <p className="mt-0.5 text-xs text-[#7D5A3C]">
                 {settings.showPricesPublicly
                   ? `Available at stall for ₹${isNumerology ? settings.childReportPrice : settings.vastuReportPrice}`
-                  : settings.priceDisplayLabel || 'Ask at the Guru Kripa stall'}
+                  : settings.priceDisplayLabel || 'Ask at the Guru Krupa stall'}
               </p>
             </div>
           )}

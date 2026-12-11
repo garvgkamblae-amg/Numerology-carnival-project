@@ -64,15 +64,15 @@ export const PublicReportView: React.FC<PublicReportViewProps> = ({
             className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#2F1758] hover:text-[#7B4FC4]"
           >
             <ArrowLeft className="h-4 w-4" />
-            Explore Guru Kripa
+            GK Consultation &amp; Services
           </button>
-          <span className="text-xs text-[#7D5A3C]">Personal Keepsake Card</span>
+          <span className="text-xs text-[#7D5A3C]">Personal Keepsake</span>
         </div>
 
         {loading ? (
           <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-8 text-center">
             <LotusLogo size={52} logoDataUrl={settings.logoDataUrl} />
-            <p className="mt-4 text-sm text-[#7D5A3C]">Opening your Guru Kripa keepsake...</p>
+            <p className="mt-4 text-sm text-[#7D5A3C]">Opening your keepsake...</p>
           </div>
         ) : error || !report ? (
           <div className="rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-8 text-center">
@@ -86,7 +86,7 @@ export const PublicReportView: React.FC<PublicReportViewProps> = ({
               onClick={onBackHome}
               className="mt-5 inline-flex min-h-[46px] items-center justify-center rounded-xl bg-[#2F1758] px-5 py-2.5 text-sm font-medium text-[#F5EFE6]"
             >
-              Try Free Check on Home Page
+              Return to GK Consultation &amp; Services
             </button>
           </div>
         ) : (
@@ -118,7 +118,7 @@ export const PublicReportView: React.FC<PublicReportViewProps> = ({
               <a
                 href={buildWhatsAppUrl(
                   settings.whatsappNumber,
-                  `Namaste Guru Kripa! Thank you for ${report.recipientLabel}'s keepsake card (${report.headlineValue}). I'd love to learn more about a full consultation.`
+                  `Namaste GK Consultation & Services (Guru Krupa)! Thank you for ${report.recipientLabel}'s keepsake card (${report.headlineValue}). I'd love to learn more about a full consultation.`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

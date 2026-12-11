@@ -146,15 +146,15 @@
     },
     "/leads/{leadId}": {
       "schema": { "$ref": "#/entities/Lead" },
-      "description": "Private parent/customer CRM records. Public validated create for QR opt-in; staff-only read, list, update, delete."
+      "description": "Private parent/customer CRM records. Staff-only create, read, list, update, and delete."
     },
     "/bookings/{bookingId}": {
       "schema": { "$ref": "#/entities/Booking" },
-      "description": "Private consultation and Vastu visit bookings. Public validated create; staff-only read, list, update, delete."
+      "description": "Private consultation and Vastu visit bookings. Public validated pending request create (no forged leadId); staff-only read, list, update, delete."
     },
     "/reports/{reportId}": {
       "schema": { "$ref": "#/entities/KeepsakeReport" },
-      "description": "Non-PII shareable keepsake cards. Public exact-ID get only (no public list); staff full management."
+      "description": "Non-PII shareable keepsake cards. Public exact-ID get only (no public list); staff-only create, update, and delete."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

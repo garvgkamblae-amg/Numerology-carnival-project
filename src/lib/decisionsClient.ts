@@ -1,14 +1,23 @@
 import type {
-  EntrancePhotoResult,
   Lead,
   LeadTriageResult,
   ToneCheckResult,
 } from '../types';
+import { auth } from './firebase';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Please sign in to the staff portal to use this tool.');
+  }
+  const idToken = await currentUser.getIdToken();
+
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
@@ -31,18 +40,6 @@ export async function scoreLeadWithDecisions(
 
 export async function checkPractitionerNoteTone(note: string): Promise<ToneCheckResult> {
   return postJson<ToneCheckResult>('/api/decisions/tone-check', { note });
-}
-
-export async function evaluateEntrancePhoto(
-  imageBase64: string,
-  mimeType: string,
-  direction?: string
-): Promise<EntrancePhotoResult> {
-  return postJson<EntrancePhotoResult>('/api/decisions/entrance-photo', {
-    imageBase64,
-    mimeType,
-    direction,
-  });
 }
 
 export function formatDecisionServiceLabel(key: string): string {

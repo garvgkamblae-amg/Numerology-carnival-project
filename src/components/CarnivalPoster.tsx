@@ -57,7 +57,7 @@ export const VioletLotusEmblem: React.FC<{
       viewBox="0 0 140 140"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-label="Guru Kripa 16-petal violet lotus emblem"
+      aria-label="Guru Krupa 16-petal violet lotus emblem"
       className={className}
     >
       <circle
@@ -168,7 +168,7 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
 
   return (
     <article
-      aria-label="Guru Kripa Printable Carnival Poster"
+      aria-label="Guru Krupa Printable Carnival Poster"
       className={`printable-poster-sheet relative mx-auto w-full aspect-[1/1.414] overflow-hidden select-none flex flex-col justify-between p-6 sm:p-8 print:p-9 ${
         dark
           ? 'bg-gradient-to-br from-[#2F1758] via-[#21153F] to-[#1A1A2E] text-[#F5EFE6]'
@@ -217,21 +217,28 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
           <div className="h-16 w-16 sm:h-20 sm:w-20 print:h-24 print:w-24 rounded-full bg-[#F5F3F0] ring-2 ring-[#C9A84C] overflow-hidden flex items-center justify-center">
             <img
               src={logoSrc}
-              alt="Guru Kripa official lotus logo"
+              alt="Guru Krupa official lotus logo"
               className="h-full w-full object-cover scale-[1.04]"
             />
           </div>
         )}
 
         <h1
-          className={`mt-2 font-display text-3xl sm:text-4xl print:text-5xl font-bold tracking-[0.14em] leading-none ${
+          className={`mt-2 font-display text-2xl sm:text-3xl print:text-4xl font-bold tracking-[0.08em] leading-tight ${
             dark ? 'text-[#F5EFE6]' : 'text-[#2F1758]'
           }`}
         >
-          GURU KRIPA
+          GK CONSULTATION &amp; SERVICES
         </h1>
         <p
-          className={`mt-1 text-[11px] sm:text-xs print:text-sm font-light tracking-[0.16em] ${
+          className={`mt-1 text-[10px] sm:text-xs print:text-sm font-semibold uppercase tracking-[0.18em] ${
+            dark ? 'text-[#E7CB78]' : 'text-[#463f90]'
+          }`}
+        >
+          By Guru Krupa
+        </p>
+        <p
+          className={`mt-0.5 text-[11px] sm:text-xs print:text-sm font-light tracking-[0.14em] ${
             dark ? 'text-[#C9A84C]' : 'text-[#7D5A3C]'
           }`}
         >
@@ -359,7 +366,7 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
           {qrDataUrl ? (
             <img
               src={qrDataUrl}
-              alt="Scan for Guru Kripa free instant check"
+              alt="Scan for Guru Krupa free instant check"
               className="w-20 h-20 sm:w-24 sm:h-24 print:w-28 print:h-28 rounded-md object-contain"
             />
           ) : (
@@ -389,7 +396,7 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
               dark ? 'text-[#F5EFE6]/80' : 'text-[#1A1A2E]/80'
             }`}
           >
-            Explore every Guru Kripa offering, request a personalized report, and book 1-on-1 sessions on WhatsApp.
+            Explore every Guru Krupa offering, request a personalized report, and book 1-on-1 sessions on WhatsApp.
           </p>
         </div>
       </section>
@@ -636,19 +643,23 @@ export async function downloadCarnivalPosterPng(options: {
 
   // Brand Wordmark & Tagline
   ctx.fillStyle = dark ? '#F5EFE6' : '#2F1758';
-  ctx.font = '700 104px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('GURU KRIPA', W / 2, 444);
+  ctx.font = '700 76px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('GK CONSULTATION & SERVICES', W / 2, 426);
+
+  ctx.fillStyle = dark ? '#E7CB78' : '#463f90';
+  ctx.font = '600 30px "Jost", sans-serif';
+  ctx.fillText('BY GURU KRUPA', W / 2, 474);
 
   ctx.fillStyle = dark ? '#C9A84C' : '#7D5A3C';
-  ctx.font = '300 34px "Jost", sans-serif';
-  ctx.fillText('Ancient wisdom. Modern clarity.', W / 2, 498);
+  ctx.font = '300 30px "Jost", sans-serif';
+  ctx.fillText('Ancient wisdom. Modern clarity.', W / 2, 514);
 
   // Gold Divider
   ctx.strokeStyle = '#C9A84C';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 210, 540);
-  ctx.lineTo(W / 2 + 210, 540);
+  ctx.moveTo(W / 2 - 210, 548);
+  ctx.lineTo(W / 2 + 210, 548);
   ctx.stroke();
 
   // Main Headline
@@ -824,7 +835,7 @@ export async function downloadCarnivalPosterPng(options: {
   ctx.font = '400 28px "Jost", sans-serif';
   const qrDescLines = wrapCanvasText(
     ctx,
-    'Explore every Guru Kripa offering, request a personalized report, and book 1-on-1 sessions on WhatsApp.',
+    'Explore every Guru Krupa offering, request a personalized report, and book 1-on-1 sessions on WhatsApp.',
     W - textX - 130
   );
   qrDescLines.forEach((line, i) => {
@@ -851,7 +862,7 @@ export async function downloadCarnivalPosterPng(options: {
   }
 
   const link = document.createElement('a');
-  link.download = `guru-kripa-carnival-poster-${options.theme}-${options.servicesMode}.png`;
+  link.download = `guru-krupa-carnival-poster-${options.theme}-${options.servicesMode}.png`;
   link.href = canvas.toDataURL('image/png');
   document.body.appendChild(link);
   link.click();

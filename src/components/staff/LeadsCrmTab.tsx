@@ -21,6 +21,7 @@ import { deleteLeadRecord, updateLeadRecord } from '../../lib/firebase';
 import {
   buildWhatsAppUrl,
   extractNeumerologyReportUrl,
+  validateHttpUrl,
 } from '../../lib/whatsapp';
 import {
   formatDecisionServiceLabel,
@@ -59,6 +60,7 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
 
   const [linkingId, setLinkingId] = useState<string | null>(null);
   const [linkDraft, setLinkDraft] = useState('');
+  const [linkError, setLinkError] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [triageMap, setTriageMap] = useState<Record<string, LeadTriageResult>>({});
@@ -125,6 +127,12 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
 
   const handleSaveReportLink = async (lead: Lead) => {
     const trimmed = linkDraft.trim();
+    const safeUrl = trimmed ? validateHttpUrl(trimmed) : '';
+    if (trimmed && !safeUrl) {
+      setLinkError('Please enter a valid https:// report link.');
+      return;
+    }
+    setLinkError('');
     setBusyId(lead.id);
     try {
       const cleanedNotes = (lead.notes || '')
@@ -132,8 +140,8 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
         .replace(/\s*\|\s*\|/g, ' |')
         .replace(/^\s*\|\s*|\s*\|\s*$/g, '')
         .trim();
-      const nextNotes = trimmed
-        ? [cleanedNotes, `Report: ${trimmed}`].filter(Boolean).join(' | ').slice(0, 500)
+      const nextNotes = safeUrl
+        ? [cleanedNotes, `Report: ${safeUrl}`].filter(Boolean).join(' | ').slice(0, 500)
         : cleanedNotes;
       await updateLeadRecord(lead.id, { notes: nextNotes });
       setLinkingId(null);
@@ -361,6 +369,7 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        setLinkError('');
                         if (linkingId === lead.id) {
                           setLinkingId(null);
                         } else {
@@ -397,8 +406,8 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
                       href={buildWhatsAppUrl(
                         lead.whatsapp,
                         reportUrl
-                          ? `Namaste ${lead.parentName} ji, here is your personalized Guru Kripa report from Geitasre & Leena Jain:\n${reportUrl}`
-                          : `Namaste ${lead.parentName} ji! Warm regards from Guru Kripa.`
+                          ? `Namaste ${lead.parentName} ji, here is your personalized Guru Krupa report from Geitasre & Leena Jain:\n${reportUrl}`
+                          : `Namaste ${lead.parentName} ji! Warm regards from Guru Krupa.`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -441,32 +450,41 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
 
                 {/* Inline Neumerology Report Link Drawer */}
                 {linkingId === lead.id && (
-                  <div className="flex flex-col gap-2 rounded-2xl border border-zinc-200 bg-[#fafafa] p-3 sm:flex-row sm:items-center">
-                    <input
-                      type="url"
-                      placeholder="Paste private report link from numerology-app-psi.vercel.app..."
-                      value={linkDraft}
-                      onChange={(e) => setLinkDraft(e.target.value)}
-                      className="flex-1 min-h-[38px] rounded-full border border-zinc-300 bg-white px-4 text-xs focus:border-[#463f90] focus:outline-none"
-                    />
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void handleSaveReportLink(lead)}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#463f90] px-4 text-xs font-medium text-white whitespace-nowrap"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        Save Link
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLinkingId(null)}
-                        className="min-h-[38px] rounded-full border border-zinc-300 px-3 text-xs text-zinc-600"
-                      >
-                        Cancel
-                      </button>
+                  <div className="space-y-2 rounded-2xl border border-zinc-200 bg-[#fafafa] p-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        type="url"
+                        placeholder="Paste private report link from numerology-app-psi.vercel.app..."
+                        value={linkDraft}
+                        onChange={(e) => {
+                          setLinkDraft(e.target.value);
+                          if (linkError) setLinkError('');
+                        }}
+                        className="flex-1 min-h-[38px] rounded-full border border-zinc-300 bg-white px-4 text-xs focus:border-[#463f90] focus:outline-none"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleSaveReportLink(lead)}
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#463f90] px-4 text-xs font-medium text-white whitespace-nowrap"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Save Link
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLinkingId(null);
+                            setLinkError('');
+                          }}
+                          className="min-h-[38px] rounded-full border border-zinc-300 px-3 text-xs text-zinc-600"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
+                    {linkError && <p className="text-xs text-red-700 px-1">{linkError}</p>}
                   </div>
                 )}
               </div>

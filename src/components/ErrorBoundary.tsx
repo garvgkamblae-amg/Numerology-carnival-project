@@ -15,15 +15,16 @@ export class ErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): State {
-    let readable = 'Something went wrong while loading this screen.';
+    let readable = 'Something went wrong while loading this screen. Please reload and try again.';
     if (error?.message) {
       try {
         const parsed = JSON.parse(error.message);
-        if (parsed?.error) {
-          readable = `Database access notice (${parsed.operationType || 'request'}): ${parsed.error}`;
+        if (parsed?.operationType) {
+          readable =
+            'We could not complete this request right now. Please check your connection or staff sign-in and try again.';
         }
       } catch {
-        readable = error.message;
+        // Keep generic message for unexpected runtime errors
       }
     }
     return { hasError: true, message: readable };
@@ -39,7 +40,7 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen bg-[#F5EFE6] flex items-center justify-center p-6">
           <div className="max-w-md w-full rounded-2xl border border-[#7D5A3C]/20 bg-[#FAF7F2] p-6 text-center">
             <h1 className="font-display text-3xl font-bold text-[#2F1758]">
-              Guru Kripa
+              Guru Krupa
             </h1>
             <p className="mt-2 text-sm text-[#7D5A3C]">
               {this.state.message}

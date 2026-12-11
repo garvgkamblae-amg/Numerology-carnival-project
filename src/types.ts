@@ -130,7 +130,7 @@ export const DEFAULT_STALL_SETTINGS: StallSettings = {
   stallLocation: 'Main Courtyard Stall',
   stallFee: 0,
   whatsappNumber: '+91 78160 83125',
-  practitionerName: 'Guru Kripa',
+  practitionerName: 'Guru Krupa',
   childReportPrice: 149,
   vastuReportPrice: 149,
   consultationPrice: 1100,

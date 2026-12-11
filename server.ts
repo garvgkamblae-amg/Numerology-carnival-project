@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
+import { verifyStaffRequest } from './api/_lib/verifyStaff.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -26,14 +27,27 @@ function createDecisionsClient(): GoogleGenAI | null {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '8mb' }));
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+  app.use(express.json({ limit: '64kb' }));
 
-  // 1. Lead & Booking Smart Triage (Priority Rubric + Service Classification + Expert Routing)
+  // 1. Lead & Booking Smart Triage (Staff-Authenticated Only)
   app.post('/api/decisions/triage-lead', async (req, res) => {
+    const authResult = await verifyStaffRequest(req.headers);
+    if (!authResult.ok) {
+      res.status(authResult.status).json({ error: authResult.error });
+      return;
+    }
+
     const ai = createDecisionsClient();
     if (!ai) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured on the server.',
+        error: 'Priority scoring service is temporarily unavailable.',
       });
       return;
     }
@@ -63,7 +77,7 @@ async function startServer() {
         input: [
           {
             type: 'text',
-            text: `Carnival stall lead record for Guru Kripa (Numerology, Name Analysis, Business Numerology, Vastu Energy Science & holistic guidance):\n${JSON.stringify(payload)}`,
+            text: `Carnival stall lead record for Guru Krupa (Numerology, Name Analysis, Business Numerology, Vastu Energy Science & holistic guidance):\n${JSON.stringify(payload)}`,
           },
         ],
         questions: {
@@ -76,7 +90,7 @@ async function startServer() {
           best_service: {
             type: 'choice',
             instructions:
-              'Which Guru Kripa service best matches this parent lead and their notes?',
+              'Which Guru Krupa service best matches this parent lead and their notes?',
             criteria: {
               business_numerology:
                 'Mentions business, startup, shop, venture, company name, or career launch.',
@@ -122,8 +136,7 @@ async function startServer() {
 
       if (!result.answers) {
         res.status(400).json({
-          error: 'Decision model could not evaluate this lead payload.',
-          promptFeedback: result.prompt_feedback,
+          error: 'Could not evaluate this lead record right now.',
         });
         return;
       }
@@ -148,22 +161,25 @@ async function startServer() {
         sameDayConfidence: urgent?.type === 'noul' ? urgent.confidence : 0,
       });
     } catch (error) {
-      const status =
-        typeof (error as { status?: number })?.status === 'number'
-          ? (error as { status: number }).status
-          : 500;
-      res.status(status).json({
-        error: error instanceof Error ? error.message : 'Decision evaluation failed.',
+      console.error('Lead triage error:', error);
+      res.status(502).json({
+        error: 'Unable to score this lead right now. Please try again shortly.',
       });
     }
   });
 
-  // 2. Positive-Only Parent Tone Guard (for Custom Practitioner Notes on Keepsake Cards)
+  // 2. Positive-Only Parent Tone Guard (Staff-Authenticated Only)
   app.post('/api/decisions/tone-check', async (req, res) => {
+    const authResult = await verifyStaffRequest(req.headers);
+    if (!authResult.ok) {
+      res.status(authResult.status).json({ error: authResult.error });
+      return;
+    }
+
     const ai = createDecisionsClient();
     if (!ai) {
       res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured on the server.',
+        error: 'Tone check service is temporarily unavailable.',
       });
       return;
     }
@@ -218,8 +234,7 @@ async function startServer() {
 
       if (!result.answers) {
         res.status(400).json({
-          error: 'Could not evaluate this note.',
-          promptFeedback: result.prompt_feedback,
+          error: 'Could not evaluate this note right now.',
         });
         return;
       }
@@ -239,112 +254,9 @@ async function startServer() {
         warmthConfidence: warmth?.type === 'score' ? warmth.confidence : 0,
       });
     } catch (error) {
-      const status =
-        typeof (error as { status?: number })?.status === 'number'
-          ? (error as { status: number }).status
-          : 500;
-      res.status(status).json({
-        error: error instanceof Error ? error.message : 'Tone check failed.',
-      });
-    }
-  });
-
-  // 3. Multimodal Home Entrance Vastu Photo Harmony Check
-  app.post('/api/decisions/entrance-photo', async (req, res) => {
-    const ai = createDecisionsClient();
-    if (!ai) {
-      res.status(503).json({
-        error: 'GEMINI_API_KEY is not configured on the server.',
-      });
-      return;
-    }
-
-    const { imageBase64, mimeType, direction } = req.body ?? {};
-    if (typeof imageBase64 !== 'string' || imageBase64.length < 64) {
-      res.status(400).json({ error: 'Valid base64 image is required.' });
-      return;
-    }
-
-    const allowedMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
-    const safeMime = allowedMimes.has(mimeType) ? mimeType : 'image/jpeg';
-
-    const harmonyCriteria = [
-      'Dim or crowded entrance: dim lighting or noticeable clutter near the doorway.',
-      'Balanced everyday doorway: clean functional entry with room for simple warmth accents.',
-      'Welcoming bright foyer: good illumination, neat doorway, and pleasant atmosphere.',
-      'Radiant harmonious entrance: bright, tidy, inviting materials, greenery or warm brass accents.',
-    ];
-
-    try {
-      const result = await ai.decisions.create({
-        model: 'gemini-decision-1',
-        input: [
-          {
-            type: 'text',
-            text: `Home main entrance photo shared for a gentle, positive Vastu Energy Science harmony check. Direction: ${String(direction || 'Not specified').slice(0, 20)}.\n`,
-          },
-          {
-            type: 'image',
-            data: imageBase64,
-            mime_type: safeMime,
-            resolution: 'low',
-          },
-        ],
-        questions: {
-          bright_lighting: {
-            type: 'noul',
-            instructions:
-              'Does this entrance area appear well-lit with natural daylight or warm welcoming lighting?',
-          },
-          clutter_free: {
-            type: 'noul',
-            instructions:
-              'Does the doorway threshold look tidy and mostly free of scattered footwear or clutter?',
-          },
-          natural_warmth: {
-            type: 'noul',
-            instructions:
-              'Does the entryway feature welcoming natural touches such as plants, warm wood, flowers, or decorative accents?',
-          },
-          harmony_score: {
-            type: 'score',
-            instructions:
-              'Rate the overall welcoming spatial harmony and freshness of this home entrance.',
-            criteria: harmonyCriteria,
-          },
-        },
-      });
-
-      if (!result.answers) {
-        res.status(400).json({
-          error: 'Could not evaluate this entrance photo.',
-          promptFeedback: result.prompt_feedback,
-        });
-        return;
-      }
-
-      const light = result.answers.bright_lighting;
-      const tidy = result.answers.clutter_free;
-      const warmth = result.answers.natural_warmth;
-      const score = result.answers.harmony_score;
-
-      res.json({
-        brightLightingProb: light?.type === 'noul' ? light.noul : 0,
-        clutterFreeProb: tidy?.type === 'noul' ? tidy.noul : 0,
-        naturalWarmthProb: warmth?.type === 'noul' ? warmth.noul : 0,
-        harmonyScore:
-          score?.type === 'score'
-            ? Number(((score.score / (harmonyCriteria.length - 1)) * 100).toFixed(0))
-            : 0,
-        harmonyConfidence: score?.type === 'score' ? score.confidence : 0,
-      });
-    } catch (error) {
-      const status =
-        typeof (error as { status?: number })?.status === 'number'
-          ? (error as { status: number }).status
-          : 500;
-      res.status(status).json({
-        error: error instanceof Error ? error.message : 'Entrance photo check failed.',
+      console.error('Tone check error:', error);
+      res.status(502).json({
+        error: 'Unable to check note tone right now. Please try again shortly.',
       });
     }
   });
@@ -365,7 +277,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Guru Kripa server running on http://0.0.0.0:${PORT}`);
+    console.log(`Guru Krupa server running on http://0.0.0.0:${PORT}`);
   });
 }
 

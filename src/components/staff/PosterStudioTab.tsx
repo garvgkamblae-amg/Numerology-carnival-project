@@ -259,7 +259,7 @@ export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({
                 </button>
                 <a
                   href={BRAND_IMAGES.backdropVendorPng}
-                  download="guru-kripa-vendor-backdrop-3200x1800.png"
+                  download="guru-krupa-vendor-backdrop-3200x1800.png"
                   className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full border border-[#463f90]/40 bg-white px-5 text-xs sm:text-sm font-medium text-[#463f90] hover:bg-[#463f90]/5 whitespace-nowrap"
                 >
                   <Download className="h-4 w-4" />
@@ -350,7 +350,7 @@ export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({
               </div>
               <a
                 href={BRAND_IMAGES.stallMockup}
-                download="guru-kripa-carnival-stall-mockup.jpg"
+                download="guru-krupa-carnival-stall-mockup.jpg"
                 className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-full border border-[#463f90]/40 bg-white px-4 text-xs font-medium text-[#463f90] hover:bg-[#463f90]/5 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
@@ -360,7 +360,7 @@ export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({
             <div className="overflow-hidden rounded-xl border border-zinc-200/80">
               <img
                 src={BRAND_IMAGES.stallMockup}
-                alt="Photorealistic mockup of the Guru Kripa carnival booth with Flower of Life backdrop banner and ivory consultation menu card"
+                alt="Photorealistic mockup of the Guru Krupa carnival booth with Flower of Life backdrop banner and ivory consultation menu card"
                 referrerPolicy="no-referrer"
                 className="w-full h-auto object-cover"
               />
@@ -474,7 +474,7 @@ export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({
                 </button>
                 <a
                   href={BRAND_IMAGES.menuCardMaster}
-                  download="guru-kripa-menu-card-master.jpg"
+                  download="guru-krupa-menu-card-master.jpg"
                   className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full border border-[#463f90]/40 bg-white px-4 text-xs sm:text-sm font-medium text-[#463f90] hover:bg-[#463f90]/5 whitespace-nowrap"
                 >
                   <Download className="h-4 w-4" />

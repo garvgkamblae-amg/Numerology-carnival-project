@@ -13,7 +13,7 @@ interface QrCodeCanvasProps {
 export const QrCodeCanvas: React.FC<QrCodeCanvasProps> = ({
   value,
   size = 220,
-  downloadName = 'guru-kripa-qr.png',
+  downloadName = 'guru-krupa-qr.png',
   showDownload = false,
   caption,
 }) => {
@@ -64,7 +64,7 @@ export const QrCodeCanvas: React.FC<QrCodeCanvasProps> = ({
         {dataUrl ? (
           <img
             src={dataUrl}
-            alt={caption || 'Scannable Guru Kripa QR code'}
+            alt={caption || 'Scannable Guru Krupa QR code'}
             className="h-full w-full rounded-xl object-contain"
           />
         ) : (

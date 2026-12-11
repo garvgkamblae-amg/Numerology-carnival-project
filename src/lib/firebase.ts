@@ -187,9 +187,23 @@ export async function fetchStallSettings(): Promise<StallSettings> {
         ? data.whatsappNumber
         : DEFAULT_STALL_SETTINGS.whatsappNumber;
 
+    const resolvedPractitionerName = (
+      data.practitionerName && data.practitionerName.trim()
+        ? data.practitionerName
+        : DEFAULT_STALL_SETTINGS.practitionerName
+    ).replace(/Guru\s+Kripa/gi, 'Guru Krupa');
+
+    const resolvedCarnivalName = (
+      data.carnivalName && data.carnivalName.trim()
+        ? data.carnivalName
+        : DEFAULT_STALL_SETTINGS.carnivalName
+    ).replace(/Guru\s+Kripa/gi, 'Guru Krupa');
+
     return {
       ...DEFAULT_STALL_SETTINGS,
       ...data,
+      carnivalName: resolvedCarnivalName,
+      practitionerName: resolvedPractitionerName,
       eventDate: resolvedEventDate,
       whatsappNumber: resolvedWhatsapp,
       testimonials: cleanedTestimonials,
@@ -203,12 +217,12 @@ export async function fetchStallSettings(): Promise<StallSettings> {
 export async function saveStallSettings(settings: StallSettings): Promise<void> {
   const path = 'settings/stall';
   const payload = {
-    carnivalName: settings.carnivalName.trim().slice(0, 120) || 'Guru Kripa Carnival Stall',
+    carnivalName: settings.carnivalName.trim().slice(0, 120) || 'Guru Krupa Carnival Stall',
     eventDate: (settings.eventDate || '').trim().slice(0, 60),
     stallLocation: (settings.stallLocation || '').trim().slice(0, 120),
     stallFee: Math.max(0, Math.min(1000000, Number(settings.stallFee) || 0)),
     whatsappNumber: sanitizePhoneInput(settings.whatsappNumber || ''),
-    practitionerName: settings.practitionerName.trim().slice(0, 80) || 'Guru Kripa',
+    practitionerName: settings.practitionerName.trim().slice(0, 80) || 'Guru Krupa',
     childReportPrice: Math.max(0, Math.min(50000, Number(settings.childReportPrice) || 0)),
     vastuReportPrice: Math.max(0, Math.min(50000, Number(settings.vastuReportPrice) || 0)),
     consultationPrice: Math.max(0, Math.min(200000, Number(settings.consultationPrice) || 0)),
@@ -217,7 +231,11 @@ export async function saveStallSettings(settings: StallSettings): Promise<void> 
     targetContacts: Math.max(1, Math.min(10000, Number(settings.targetContacts) || 40)),
     targetMiniReports: Math.max(1, Math.min(5000, Number(settings.targetMiniReports) || 5)),
     targetBookings: Math.max(1, Math.min(5000, Number(settings.targetBookings) || 2)),
-    logoDataUrl: (settings.logoDataUrl || '').slice(0, 150000),
+    logoDataUrl:
+      settings.logoDataUrl &&
+      /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(settings.logoDataUrl)
+        ? settings.logoDataUrl.slice(0, 150000)
+        : '',
     testimonials: (settings.testimonials || []).slice(0, 6).map((t, idx) => ({
       id: (t.id || `t${idx + 1}`).slice(0, 32),
       parentName: (t.parentName || '').trim().slice(0, 80),
@@ -280,9 +298,10 @@ export async function fetchKeepsakeReport(reportId: string): Promise<KeepsakeRep
 }
 
 export async function createLeadRecord(
-  lead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt'>
+  lead: Omit<Lead, 'id' | 'createdAt' | 'updatedAt'>,
+  forcedId?: string
 ): Promise<string> {
-  const id = generateUnguessableId('gkl');
+  const id = forcedId || generateUnguessableId('gkl');
   const path = `leads/${id}`;
   const payload = {
     parentName: lead.parentName.trim().slice(0, 100),
@@ -311,6 +330,88 @@ export async function createLeadRecord(
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
+}
+
+function extractDobAndRemainingNotes(notes?: string): { dob: string; rest: string } {
+  if (!notes) return { dob: '', rest: '' };
+  const dobMatch = notes.match(/DOB:\s*([^|]+)/i);
+  const dob = dobMatch ? dobMatch[1].trim().slice(0, 20) : '';
+  const rest = notes
+    .replace(/DOB:\s*[^|]+/i, '')
+    .replace(/\s*\|\s*\|/g, ' |')
+    .replace(/^\s*\|\s*|\s*\|\s*$/g, '')
+    .trim();
+  return { dob, rest };
+}
+
+export async function syncBookingToLead(
+  booking: Booking,
+  existingLeads: Lead[]
+): Promise<string | null> {
+  if (booking.leadId) return booking.leadId;
+
+  const { dob, rest } = extractDobAndRemainingNotes(booking.notes);
+  const bookingDigits = booking.whatsapp.replace(/\D/g, '').slice(-10);
+  const normalizedName = booking.parentName.trim().toLowerCase();
+
+  const matchedLead = existingLeads.find((lead) => {
+    const leadDigits = lead.whatsapp.replace(/\D/g, '').slice(-10);
+    return (
+      bookingDigits.length >= 7 &&
+      leadDigits === bookingDigits &&
+      lead.parentName.trim().toLowerCase() === normalizedName
+    );
+  });
+
+  if (matchedLead) {
+    const leadUpdates: Partial<Omit<Lead, 'id' | 'source' | 'createdAt' | 'updatedAt'>> = {};
+    if (matchedLead.stage !== 'booked') leadUpdates.stage = 'booked';
+    if (!matchedLead.childDob && dob) leadUpdates.childDob = dob;
+    if (Object.keys(leadUpdates).length > 0) {
+      await updateLeadRecord(matchedLead.id, leadUpdates);
+    }
+    await updateBookingRecord(booking.id, { leadId: matchedLead.id });
+    return matchedLead.id;
+  }
+
+  const derivedLeadId = `gkl_${booking.id.replace(/^gkb_/, '')}`
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, 64);
+
+  const existingDoc = await getDoc(doc(db, 'leads', derivedLeadId));
+  if (!existingDoc.exists()) {
+    const scheduleParts = [
+      booking.preferredDate ? `Preferred: ${booking.preferredDate}` : '',
+      booking.preferredSlot || '',
+    ].filter(Boolean);
+    const noteSegments = [
+      `Service: ${booking.serviceName}`,
+      scheduleParts.length > 0 ? scheduleParts.join(' · ') : '',
+      rest,
+    ].filter(Boolean);
+
+    await createLeadRecord(
+      {
+        parentName: booking.parentName,
+        whatsapp: booking.whatsapp,
+        source: 'qr_self_serve',
+        checkType: booking.serviceName.toLowerCase().includes('vastu') ? 'vastu' : 'numerology',
+        childName: '',
+        childDob: dob,
+        luckyNumber: 0,
+        entranceDirection: '',
+        stage: 'booked',
+        paymentStatus: 'pending',
+        amountPaid: 0,
+        reportId: '',
+        notes: noteSegments.join(' | ').slice(0, 500),
+      },
+      derivedLeadId
+    );
+  }
+
+  await updateBookingRecord(booking.id, { leadId: derivedLeadId });
+  return derivedLeadId;
 }
 
 export async function updateLeadRecord(

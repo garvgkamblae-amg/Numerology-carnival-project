@@ -8,6 +8,12 @@ interface LotusLogoProps {
   className?: string;
 }
 
+function isSafeLogoUrl(url?: string): boolean {
+  if (!url) return false;
+  if (url.startsWith('/assets/')) return true;
+  return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(url);
+}
+
 export const LotusLogo: React.FC<LotusLogoProps> = ({
   size = 48,
   logoDataUrl,
@@ -15,7 +21,7 @@ export const LotusLogo: React.FC<LotusLogoProps> = ({
   className = '',
 }) => {
   const [imgError, setImgError] = useState(false);
-  const src = logoDataUrl || BRAND_IMAGES.logo;
+  const src = isSafeLogoUrl(logoDataUrl) ? logoDataUrl : BRAND_IMAGES.logo;
 
   if (src && !imgError) {
     return (
@@ -27,7 +33,7 @@ export const LotusLogo: React.FC<LotusLogoProps> = ({
       >
         <img
           src={src}
-          alt="Guru Kripa violet lotus logo"
+          alt="Guru Krupa violet lotus logo"
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           className="h-full w-full object-cover scale-[1.04]"
@@ -46,7 +52,7 @@ export const LotusLogo: React.FC<LotusLogoProps> = ({
       viewBox="0 0 120 120"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-label="Guru Kripa 16-petal geometric lotus"
+      aria-label="Guru Krupa 16-petal geometric lotus"
       className={`shrink-0 ${className}`}
     >
       {showRings && (

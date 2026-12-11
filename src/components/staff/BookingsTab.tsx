@@ -54,14 +54,21 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
       setParentName(prefillLead.parentName);
       setWhatsapp(prefillLead.whatsapp);
       setDob(prefillLead.childDob || '');
+      const serviceMatch = prefillLead.notes?.match(/Service:\s*([^|]+)/i);
+      const matchedService = serviceMatch
+        ? GURU_KRIPA_SERVICES.find(
+            (s) => s.title.toLowerCase() === serviceMatch[1].trim().toLowerCase()
+          )?.title
+        : undefined;
       setServiceName(
-        prefillLead.checkType === 'vastu' ? 'Vastu' : 'Name Analysis'
+        matchedService ||
+          (prefillLead.checkType === 'vastu' ? 'Vastu Energy Science Experts' : 'Numerology')
       );
       setLinkedLeadId(prefillLead.id);
       setNotes(
         prefillLead.childName
-          ? `Follow-up from ${prefillLead.childName}'s carnival check`
-          : 'Follow-up from carnival check'
+          ? `Follow-up for ${prefillLead.childName}`
+          : ''
       );
     }
   }, [prefillLead]);

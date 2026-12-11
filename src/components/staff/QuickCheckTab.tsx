@@ -17,7 +17,7 @@ import {
 } from '../../types';
 import { createLeadRecord, isValidPhoneInput } from '../../lib/firebase';
 import { checkPractitionerNoteTone } from '../../lib/decisionsClient';
-import { buildWhatsAppUrl } from '../../lib/whatsapp';
+import { buildWhatsAppUrl, validateHttpUrl } from '../../lib/whatsapp';
 import {
   NEUMEROLOGY_INTAKE_FORM_URL,
   NEUMEROLOGY_WORKSPACE_URL,
@@ -122,7 +122,12 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
       return;
     }
 
-    const cleanUrl = neumerologyReportUrl.trim();
+    const rawUrl = neumerologyReportUrl.trim();
+    const cleanUrl = rawUrl ? validateHttpUrl(rawUrl) : '';
+    if (rawUrl && !cleanUrl) {
+      setError('Enter a valid https:// report link or leave it blank.');
+      return;
+    }
     const noteParts = [
       `Service: ${serviceInterest}`,
       cleanUrl ? `Report: ${cleanUrl}` : '',
@@ -308,11 +313,12 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
               <input
                 type="text"
                 required
+                autoComplete="name"
                 maxLength={100}
                 placeholder="Full name"
                 value={parentName}
                 onChange={(e) => setParentName(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
+                className="mt-1 w-full min-h-[48px] sm:min-h-[44px] rounded-2xl sm:rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-base sm:text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -321,12 +327,13 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
               </label>
               <input
                 type="tel"
+                inputMode="tel"
                 required
                 maxLength={24}
                 placeholder="10-digit WhatsApp"
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
+                className="mt-1 w-full min-h-[48px] sm:min-h-[44px] rounded-2xl sm:rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-base sm:text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -337,7 +344,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                 type="date"
                 value={subjectDob}
                 onChange={(e) => setSubjectDob(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
+                className="mt-1 w-full min-h-[48px] sm:min-h-[44px] rounded-2xl sm:rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-base sm:text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -350,7 +357,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
               <select
                 value={serviceInterest}
                 onChange={(e) => setServiceInterest(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
+                className="mt-1 w-full min-h-[48px] sm:min-h-[44px] rounded-2xl sm:rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-base sm:text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
               >
                 {GURU_KRIPA_SERVICES.map((svc) => (
                   <option key={svc.id} value={svc.title}>
@@ -369,7 +376,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                 placeholder="Optional (if reading is for child / family member)"
                 value={subjectName}
                 onChange={(e) => setSubjectName(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
+                className="mt-1 w-full min-h-[48px] sm:min-h-[44px] rounded-2xl sm:rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-base sm:text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -380,7 +387,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleOrderTypeChange('inquiry')}
-                className={`min-h-[40px] rounded-full border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] rounded-full border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   orderType === 'inquiry'
                     ? 'border-[#463f90] bg-[#463f90] text-white'
                     : 'border-zinc-300 bg-white text-zinc-700'
@@ -391,7 +398,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleOrderTypeChange('report')}
-                className={`min-h-[40px] rounded-full border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[40px] rounded-full border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   orderType === 'report'
                     ? 'border-[#c99e1e] bg-[#c99e1e] text-[#1b1a17]'
                     : 'border-zinc-300 bg-white text-zinc-700'
@@ -410,7 +417,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                   <select
                     value={paymentStatus}
                     onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-                    className="mt-1 w-full min-h-[42px] rounded-full border border-zinc-300 bg-white px-3.5 text-sm"
+                    className="mt-1 w-full min-h-[46px] sm:min-h-[42px] rounded-2xl sm:rounded-full border border-zinc-300 bg-white px-3.5 text-base sm:text-sm"
                   >
                     <option value="paid_upi">Paid via UPI</option>
                     <option value="paid_cash">Paid in Cash</option>
@@ -423,11 +430,12 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                   </label>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={0}
                     max={500000}
                     value={amountPaid}
                     onChange={(e) => setAmountPaid(e.target.value)}
-                    className="mt-1 w-full min-h-[42px] rounded-full border border-zinc-300 bg-white px-4 text-sm tabular-nums"
+                    className="mt-1 w-full min-h-[46px] sm:min-h-[42px] rounded-2xl sm:rounded-full border border-zinc-300 bg-white px-4 text-base sm:text-sm tabular-nums"
                   />
                 </div>
               </div>
@@ -507,8 +515,8 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                 href={buildWhatsAppUrl(
                   lastSaved.whatsapp,
                   lastSaved.reportUrl
-                    ? `Namaste ${lastSaved.parentName} ji, here is your personalized Guru Kripa report prepared by Geitasre & Leena Jain:\n${lastSaved.reportUrl}`
-                    : `Namaste ${lastSaved.parentName} ji! Thank you for connecting with Guru Kripa regarding ${lastSaved.serviceInterest}. We will share your details shortly.`
+                    ? `Namaste ${lastSaved.parentName} ji, here is your personalized Guru Krupa report prepared by Geitasre & Leena Jain:\n${lastSaved.reportUrl}`
+                    : `Namaste ${lastSaved.parentName} ji! Thank you for connecting with Guru Krupa regarding ${lastSaved.serviceInterest}. We will share your details shortly.`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

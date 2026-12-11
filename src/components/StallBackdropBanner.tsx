@@ -85,7 +85,7 @@ export const StallBackdropBanner: React.FC<StallBackdropBannerProps> = ({
 
   return (
     <article
-      aria-label="Guru Kripa Stall Backdrop Poster with Whole-Circle Flower of Life Background"
+      aria-label="Guru Krupa Stall Backdrop Poster with Whole-Circle Flower of Life Background"
       className="printable-poster-sheet relative mx-auto w-full aspect-[16/9] overflow-hidden select-none text-[#F5EFE6] flex flex-col justify-between px-6 py-5 sm:px-10 sm:py-7"
       style={{
         background:
@@ -110,21 +110,24 @@ export const StallBackdropBanner: React.FC<StallBackdropBannerProps> = ({
         className="pointer-events-none absolute inset-3.5 sm:inset-[22px] border border-[#C9A84C]/45"
       />
 
-      {/* TOP: Official Logo + GURU KRIPA Wordmark + Tagline */}
+      {/* TOP: Official Logo + GURU KRUPA Wordmark + Tagline */}
       <header className="relative z-10 flex flex-col items-center text-center">
         <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-[#F5F3F0] ring-2 ring-[#C9A84C] shadow-lg overflow-hidden flex items-center justify-center">
           <img
             src={logoSrc}
-            alt="Guru Kripa lotus logo"
+            alt="Guru Krupa lotus logo"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover scale-[1.04]"
           />
         </div>
 
-        <h1 className="mt-2 font-wordmark text-2xl sm:text-4xl lg:text-5xl font-bold tracking-[0.16em] text-[#FAF5EB] drop-shadow-sm leading-none">
-          GURU KRIPA
+        <h1 className="mt-2 font-wordmark text-xl sm:text-3xl lg:text-4xl font-bold tracking-[0.12em] text-[#FAF5EB] drop-shadow-sm leading-none">
+          GK CONSULTATION &amp; SERVICES
         </h1>
-        <p className="mt-1 text-[10px] sm:text-xs font-light tracking-[0.2em] uppercase text-[#E7CB78]">
+        <p className="mt-1 text-[10px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-[#FAF5EB]/95">
+          By Guru Krupa
+        </p>
+        <p className="mt-0.5 text-[9px] sm:text-[11px] font-light tracking-[0.2em] uppercase text-[#E7CB78]">
           Ancient wisdom. Modern clarity.
         </p>
       </header>
@@ -338,12 +341,16 @@ export async function downloadBackdropBannerPng(
 
   // Brand wordmark
   ctx.fillStyle = '#FAF5EB';
-  ctx.font = '700 110px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('GURU KRIPA', W / 2, 374);
+  ctx.font = '700 84px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('GK CONSULTATION & SERVICES', W / 2, 360);
+
+  ctx.fillStyle = '#FAF5EB';
+  ctx.font = '600 30px "Jost", sans-serif';
+  ctx.fillText('BY GURU KRUPA', W / 2, 404);
 
   ctx.fillStyle = '#E7CB78';
-  ctx.font = '400 30px "Jost", sans-serif';
-  ctx.fillText('ANCIENT WISDOM. MODERN CLARITY.', W / 2, 422);
+  ctx.font = '400 26px "Jost", sans-serif';
+  ctx.fillText('ANCIENT WISDOM. MODERN CLARITY.', W / 2, 440);
 
   // Gold hairline
   const lineGrad = ctx.createLinearGradient(W / 2 - 420, 0, W / 2 + 420, 0);
@@ -353,8 +360,8 @@ export async function downloadBackdropBannerPng(
   ctx.strokeStyle = lineGrad;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 420, 470);
-  ctx.lineTo(W / 2 + 420, 470);
+  ctx.moveTo(W / 2 - 420, 474);
+  ctx.lineTo(W / 2 + 420, 474);
   ctx.stroke();
 
   // Hero Headline
@@ -421,7 +428,7 @@ export async function downloadBackdropBannerPng(
   }
 
   const link = document.createElement('a');
-  link.download = 'guru-kripa-backdrop-flower-of-life-circle.png';
+  link.download = 'guru-krupa-backdrop-flower-of-life-circle.png';
   link.href = canvas.toDataURL('image/png');
   document.body.appendChild(link);
   link.click();

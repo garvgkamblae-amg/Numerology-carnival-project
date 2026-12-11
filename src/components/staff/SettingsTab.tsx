@@ -12,13 +12,8 @@ interface SettingsTabProps {
 }
 
 async function compressLogoFile(file: File): Promise<string> {
-  if (file.type === 'image/svg+xml') {
-    const text = await file.text();
-    const encoded = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
-    if (encoded.length > 140000) {
-      throw new Error('SVG file is too large (keep under 100KB or export a PNG).');
-    }
-    return encoded;
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please choose a valid PNG, JPG, WebP, or SVG image file.');
   }
 
   return new Promise((resolve, reject) => {
@@ -465,10 +460,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           <QrCodeCanvas
             value={parentLandingUrl}
             size={200}
-            downloadName="guru-kripa-poster-qr.png"
+            downloadName="guru-krupa-poster-qr.png"
             showDownload
             caption={parentLandingUrl}
           />
+          <p className="text-[11px] leading-relaxed text-[#7D5A3C]">
+            Tip: Download and print your final QR codes after publishing to your live domain so they always point to your permanent address.
+          </p>
         </div>
       </div>
     </div>

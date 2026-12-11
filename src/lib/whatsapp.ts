@@ -35,8 +35,8 @@ export function composeReportDeliveryMessage(
   const greeting = parentName ? `Namaste ${parentName} ji,` : 'Namaste,';
   const heading =
     report.reportType === 'numerology'
-      ? `Here is ${report.recipientLabel}'s Guru Kripa ${report.tier === 'mini_report' ? 'Mini-Report' : 'Lucky Number'} Keepsake Card!`
-      : `Here is your Guru Kripa Home Entrance Vastu ${report.tier === 'mini_report' ? 'Mini-Report' : 'Harmony'} Card!`;
+      ? `Here is ${report.recipientLabel}'s Guru Krupa ${report.tier === 'mini_report' ? 'Mini-Report' : 'Lucky Number'} Keepsake Card!`
+      : `Here is your Guru Krupa Home Entrance Vastu ${report.tier === 'mini_report' ? 'Mini-Report' : 'Harmony'} Card!`;
 
   const lines = [
     greeting,
@@ -52,22 +52,25 @@ export function composeReportDeliveryMessage(
     shareUrl,
     '',
     `With warmth,`,
-    `${settings.practitionerName || 'Guru Kripa'} — Ancient wisdom. Modern clarity.`,
+    `GK Consultation & Services (${settings.practitionerName || 'Guru Krupa'}) — Ancient wisdom. Modern clarity.`,
   ].filter(Boolean);
 
   return lines.join('\n');
 }
 
 export function composeBookingConfirmationMessage(
-  booking: Pick<Booking, 'parentName' | 'serviceName' | 'preferredDate' | 'preferredSlot'>,
+  booking: Pick<Booking, 'parentName' | 'serviceName' | 'preferredDate' | 'preferredSlot'> & {
+    dob?: string;
+  },
   settings: StallSettings,
   direction: 'parent_to_stall' | 'stall_to_parent'
 ): string {
   if (direction === 'parent_to_stall') {
     return [
-      `Namaste Guru Kripa,`,
+      `Namaste GK Consultation & Services (Guru Krupa),`,
       `I would love to book a ${booking.serviceName} session.`,
       `Name: ${booking.parentName}`,
+      booking.dob ? `Date of Birth: ${booking.dob}` : '',
       booking.preferredDate ? `Preferred Date: ${booking.preferredDate}` : '',
       booking.preferredSlot ? `Preferred Time: ${booking.preferredSlot}` : '',
       `Shared via the ${settings.carnivalName} QR page.`,
@@ -78,20 +81,34 @@ export function composeBookingConfirmationMessage(
 
   return [
     `Namaste ${booking.parentName} ji,`,
-    `Thank you for booking a ${booking.serviceName} session with Guru Kripa!`,
+    `Thank you for booking a ${booking.serviceName} session with GK Consultation & Services (Guru Krupa)!`,
     booking.preferredDate
       ? `We have noted your slot for ${booking.preferredDate}${booking.preferredSlot ? ` (${booking.preferredSlot})` : ''}.`
       : `Let's confirm a comfortable time slot that works best for your family.`,
     '',
     `Warm regards,`,
-    `${settings.practitionerName || 'Guru Kripa'}`,
+    `GK Consultation & Services · ${settings.practitionerName || 'Guru Krupa'}`,
   ].join('\n');
+}
+
+export function validateHttpUrl(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return '';
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
 }
 
 export function extractNeumerologyReportUrl(notes?: string): string {
   if (!notes) return '';
   const match = notes.match(/https?:\/\/[^\s|]+/i);
-  return match ? match[0] : '';
+  return match ? validateHttpUrl(match[0]) : '';
 }
 
 export type FollowUpStage = 'day0' | '48h' | 'day7';
@@ -107,20 +124,20 @@ export function composeFollowUpMessage(
   const serviceLabel = serviceMatch ? serviceMatch[1].trim() : 'your consultation inquiry';
 
   const reportLine = externalReportUrl
-    ? `\nHere is your private Guru Kripa report link: ${externalReportUrl}`
+    ? `\nHere is your private Guru Krupa report link: ${externalReportUrl}`
     : lead.reportId
-      ? `\nHere is your Guru Kripa keepsake link: ${getReportShareUrl(lead.reportId)}`
+      ? `\nHere is your Guru Krupa keepsake link: ${getReportShareUrl(lead.reportId)}`
       : '';
 
   if (stage === 'day0') {
     return [
       `Namaste ${name} ji,`,
       `It was wonderful connecting with you at ${settings.carnivalName} today!`,
-      `Thank you for reaching out to Guru Kripa regarding ${serviceLabel}.`,
+      `Thank you for reaching out to GK Consultation & Services (Guru Krupa) regarding ${serviceLabel}.`,
       reportLine,
       '',
       `Wishing your family calm clarity and joy ahead.`,
-      `— ${settings.practitionerName || 'Guru Kripa'}`,
+      `— GK Consultation & Services · ${settings.practitionerName || 'Guru Krupa'}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -136,7 +153,7 @@ export function composeFollowUpMessage(
       offerNote,
       '',
       `No rush at all—always happy to help.`,
-      `— ${settings.practitionerName || 'Guru Kripa'}`,
+      `— GK Consultation & Services · ${settings.practitionerName || 'Guru Krupa'}`,
     ].join('\n');
   }
 
@@ -147,6 +164,6 @@ export function composeFollowUpMessage(
     `Simply reply "YES" if you'd like to see available timings.`,
     '',
     `Warmly,`,
-    `${settings.practitionerName || 'Guru Kripa'} — Ancient wisdom. Modern clarity.`,
+    `GK Consultation & Services (${settings.practitionerName || 'Guru Krupa'}) — Ancient wisdom. Modern clarity.`,
   ].join('\n');
 }

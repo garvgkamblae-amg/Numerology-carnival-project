@@ -1,7 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
+import { verifyStaffRequest } from '../_lib/verifyStaff.js';
 
 interface ServerlessRequest {
   method?: string;
+  headers?: Record<string, string | string[] | undefined>;
   body?: unknown;
 }
 
@@ -47,10 +49,16 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
     return;
   }
 
+  const authResult = await verifyStaffRequest(req.headers);
+  if (!authResult.ok) {
+    res.status(authResult.status).json({ error: authResult.error });
+    return;
+  }
+
   const ai = createDecisionsClient();
   if (!ai) {
     res.status(503).json({
-      error: 'GEMINI_API_KEY is not configured on the server.',
+      error: 'Tone check service is temporarily unavailable.',
     });
     return;
   }
@@ -106,8 +114,7 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
 
     if (!result.answers) {
       res.status(400).json({
-        error: 'Could not evaluate this note.',
-        promptFeedback: result.prompt_feedback,
+        error: 'Could not evaluate this note right now.',
       });
       return;
     }
@@ -127,12 +134,9 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
       warmthConfidence: warmth?.type === 'score' ? warmth.confidence : 0,
     });
   } catch (error) {
-    const status =
-      typeof (error as { status?: number })?.status === 'number'
-        ? (error as { status: number }).status
-        : 500;
-    res.status(status).json({
-      error: error instanceof Error ? error.message : 'Tone check failed.',
+    console.error('Tone check error:', error);
+    res.status(502).json({
+      error: 'Unable to check note tone right now. Please try again shortly.',
     });
   }
 }

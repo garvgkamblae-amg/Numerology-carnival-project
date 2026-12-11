@@ -132,7 +132,7 @@ export const ReportDeliverySheet: React.FC<ReportDeliverySheetProps> = ({
                 Ask {parentName || 'the parent'} to scan this code with their phone camera
               </p>
               <p className="mt-1 mb-4 text-xs text-[#7D5A3C]">
-                Opens {report.recipientLabel}’s personalized Guru Kripa card instantly — zero typing needed.
+                Opens {report.recipientLabel}’s personalized Guru Krupa card instantly — zero typing needed.
               </p>
               <QrCodeCanvas
                 value={shareUrl}

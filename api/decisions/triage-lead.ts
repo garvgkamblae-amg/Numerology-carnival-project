@@ -1,7 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
+import { verifyStaffRequest } from '../_lib/verifyStaff.js';
 
 interface ServerlessRequest {
   method?: string;
+  headers?: Record<string, string | string[] | undefined>;
   body?: unknown;
 }
 
@@ -47,10 +49,16 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
     return;
   }
 
+  const authResult = await verifyStaffRequest(req.headers);
+  if (!authResult.ok) {
+    res.status(authResult.status).json({ error: authResult.error });
+    return;
+  }
+
   const ai = createDecisionsClient();
   if (!ai) {
     res.status(503).json({
-      error: 'GEMINI_API_KEY is not configured on the server.',
+      error: 'Priority scoring service is temporarily unavailable.',
     });
     return;
   }
@@ -79,7 +87,7 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
       input: [
         {
           type: 'text',
-          text: `Carnival stall lead record for Guru Kripa (Numerology, Name Analysis, Business Numerology, Vastu Energy Science & holistic guidance):\n${JSON.stringify(payload)}`,
+          text: `Carnival stall lead record for Guru Krupa (Numerology, Name Analysis, Business Numerology, Vastu Energy Science & holistic guidance):\n${JSON.stringify(payload)}`,
         },
       ],
       questions: {
@@ -92,7 +100,7 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
         best_service: {
           type: 'choice',
           instructions:
-            'Which Guru Kripa service best matches this parent lead and their notes?',
+            'Which Guru Krupa service best matches this parent lead and their notes?',
           criteria: {
             business_numerology:
               'Mentions business, startup, shop, venture, company name, or career launch.',
@@ -138,8 +146,7 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
 
     if (!result.answers) {
       res.status(400).json({
-        error: 'Decision model could not evaluate this lead payload.',
-        promptFeedback: result.prompt_feedback,
+        error: 'Could not evaluate this lead record right now.',
       });
       return;
     }
@@ -164,12 +171,9 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
       sameDayConfidence: urgent?.type === 'noul' ? urgent.confidence : 0,
     });
   } catch (error) {
-    const status =
-      typeof (error as { status?: number })?.status === 'number'
-        ? (error as { status: number }).status
-        : 500;
-    res.status(status).json({
-      error: error instanceof Error ? error.message : 'Decision evaluation failed.',
+    console.error('Lead triage error:', error);
+    res.status(502).json({
+      error: 'Unable to score this lead right now. Please try again shortly.',
     });
   }
 }

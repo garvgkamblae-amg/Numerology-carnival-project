@@ -93,7 +93,11 @@ service cloud.firestore {
       (!('vastuReportPrice' in data) || (data.vastuReportPrice is number && data.vastuReportPrice >= 0 && data.vastuReportPrice <= 50000)) &&
       (!('consultationPrice' in data) || (data.consultationPrice is number && data.consultationPrice >= 0 && data.consultationPrice <= 200000)) &&
       (!('priceDisplayLabel' in data) || (data.priceDisplayLabel is string && data.priceDisplayLabel.size() <= 80)) &&
-      (!('logoDataUrl' in data) || (data.logoDataUrl is string && data.logoDataUrl.size() <= 150000)) &&
+      (!('logoDataUrl' in data) || (
+        data.logoDataUrl is string &&
+        data.logoDataUrl.size() <= 150000 &&
+        (data.logoDataUrl == '' || data.logoDataUrl.matches('^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$'))
+      )) &&
       (!('testimonials' in data) || (
         data.testimonials is list &&
         data.testimonials.size() <= 6 &&
@@ -252,21 +256,15 @@ service cloud.firestore {
       allow delete: if isValidId(settingId) && isAdmin();
     }
 
-    // 2. Leads (PII Protected): public validated QR opt-in create only; admin full management
+    // 2. Leads (PII Protected): staff-only full management
     match /leads/{leadId} {
       allow get: if isValidId(leadId) && isAdmin();
       allow list: if isAdmin();
       allow create: if isValidId(leadId) &&
         isValidLead(incoming()) &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time && (
-          isAdmin() || (
-            incoming().source == 'qr_self_serve' &&
-            incoming().stage == 'free_check' &&
-            incoming().paymentStatus == 'free' &&
-            incoming().amountPaid == 0
-          )
-        );
+        incoming().updatedAt == request.time &&
+        isAdmin();
       allow update: if isValidId(leadId) &&
         isValidLead(incoming()) &&
         incoming().createdAt == existing().createdAt &&
@@ -301,7 +299,10 @@ service cloud.firestore {
         isValidBooking(incoming()) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time && (
-          isAdmin() || incoming().status == 'pending'
+          isAdmin() || (
+            incoming().status == 'pending' &&
+            (!('leadId' in incoming()) || incoming().leadId == '')
+          )
         );
       allow update: if isValidId(bookingId) &&
         isValidBooking(incoming()) &&
@@ -323,15 +324,14 @@ service cloud.firestore {
       allow delete: if isValidId(bookingId) && isAdmin();
     }
 
-    // 4. Keepsake Reports (Non-PII): public exact-ID lookup only; admin creates paid mini-reports
+    // 4. Keepsake Reports (Non-PII): public exact-ID lookup only; staff-only creation and updates
     match /reports/{reportId} {
       allow get: if isUnguessableId(reportId);
       allow list: if isAdmin();
       allow create: if isUnguessableId(reportId) &&
         isValidReport(incoming()) &&
-        incoming().createdAt == request.time && (
-          isAdmin() || incoming().tier == 'free'
-        );
+        incoming().createdAt == request.time &&
+        isAdmin();
       allow update: if isUnguessableId(reportId) &&
         isValidReport(incoming()) &&
         incoming().createdAt == existing().createdAt &&

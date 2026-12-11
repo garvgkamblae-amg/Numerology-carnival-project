@@ -157,12 +157,16 @@ export async function renderKeepsakePngBlob(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#F5EFE6';
-  ctx.font = '700 54px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Guru Kripa', width / 2, 248);
+  ctx.font = '700 44px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('GK Consultation & Services', width / 2, 236);
+
+  ctx.fillStyle = '#E7CB78';
+  ctx.font = '600 19px "Jost", sans-serif';
+  ctx.fillText('BY GURU KRUPA', width / 2, 268);
 
   ctx.fillStyle = '#C9A84C';
-  ctx.font = '300 22px "Jost", sans-serif';
-  ctx.fillText('Ancient wisdom. Modern clarity.', width / 2, 286);
+  ctx.font = '300 20px "Jost", sans-serif';
+  ctx.fillText('Ancient wisdom. Modern clarity.', width / 2, 298);
 
   // Inner Warm Ivory Keepsake Card
   const cardX = 76;
@@ -340,13 +344,13 @@ export async function downloadOrShareKeepsakePng(
 ): Promise<'shared' | 'downloaded'> {
   const blob = await renderKeepsakePngBlob(report, settings);
   const safeName = report.recipientLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30) || 'keepsake';
-  const filename = `guru-kripa-${safeName}-card.png`;
+  const filename = `guru-krupa-${safeName}-card.png`;
 
   if (preferNativeShare && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
     const file = new File([blob], filename, { type: 'image/png' });
     if (navigator.canShare({ files: [file] })) {
       await navigator.share({
-        title: `Guru Kripa — ${report.recipientLabel}`,
+        title: `Guru Krupa — ${report.recipientLabel}`,
         text: `${report.headlineValue} · ${report.archetypeTitle}`,
         files: [file],
       });

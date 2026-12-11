@@ -44,7 +44,7 @@ export function buildGuruKripaVCard(settings: StallSettings): string {
     customDigits && customDigits !== geethaDigits && customDigits !== leenaDigits;
 
   const noteText = [
-    'Ancient wisdom. Modern clarity.',
+    'GK Consultation & Services · By Guru Krupa — Ancient wisdom. Modern clarity.',
     `${geetha.name}: ${geetha.phone} | ${geetha.email}`,
     `${leena.name}: ${leena.phone} | ${leena.email}`,
     `Services: ${allServices}`,
@@ -58,9 +58,9 @@ export function buildGuruKripaVCard(settings: StallSettings): string {
   const lines = [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    'N:Kripa;Guru;;;',
-    'FN:Guru Kripa — Geitasre & Leena Jain',
-    'ORG:Guru Kripa',
+    'N:Consultation & Services;GK;;;',
+    'FN:GK Consultation & Services — Guru Krupa',
+    'ORG:GK Consultation & Services (Guru Krupa)',
     'TITLE:Numerology · Tarot Reading · Name Analysis · Vastu Energy Science',
     `TEL;TYPE=CELL,VOICE:+${geethaDigits}`,
     `TEL;TYPE=WORK,VOICE:+${leenaDigits}`,
@@ -81,7 +81,7 @@ export function downloadGuruKripaVCard(settings: StallSettings): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'Guru-Kripa-Visiting-Card.vcf';
+  link.download = 'Guru-Krupa-Visiting-Card.vcf';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -153,7 +153,7 @@ function drawLotusEmblem(
 }
 
 /**
- * Exports Guru Kripa Digital Visiting Card in either:
+ * Exports Guru Krupa Digital Visiting Card in either:
  * - 'vertical_mobile' (1080x1720 wallet-pass / WhatsApp portrait PNG)
  * - 'horizontal_standard' (1050x600 classic 3.5"x2" 300-DPI business card PNG)
  */
@@ -237,12 +237,16 @@ export async function downloadVisitingCardPng(
 
     ctx.textAlign = 'left';
     ctx.fillStyle = dark ? '#F5EFE6' : '#2F1758';
-    ctx.font = '700 54px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('GURU KRIPA', 216, 146);
+    ctx.font = '700 34px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('GK CONSULTATION & SERVICES', 212, 134);
+
+    ctx.fillStyle = dark ? '#E7CB78' : '#463f90';
+    ctx.font = '600 18px "Inter", sans-serif';
+    ctx.fillText('BY GURU KRUPA', 212, 166);
 
     ctx.fillStyle = dark ? '#C9A84C' : '#7D5A3C';
-    ctx.font = '300 20px "Jost", sans-serif';
-    ctx.fillText('Ancient wisdom. Modern clarity.', 216, 182);
+    ctx.font = '300 19px "Jost", sans-serif';
+    ctx.fillText('Ancient wisdom. Modern clarity.', 212, 198);
 
     // Gold hairline
     ctx.strokeStyle = 'rgba(201,168,76,0.5)';
@@ -352,18 +356,22 @@ export async function downloadVisitingCardPng(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = dark ? '#F5EFE6' : '#2F1758';
-    ctx.font = '700 84px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('GURU KRIPA', cx, 376);
+    ctx.font = '700 58px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('GK CONSULTATION & SERVICES', cx, 366);
+
+    ctx.fillStyle = dark ? '#E7CB78' : '#463f90';
+    ctx.font = '600 26px "Jost", sans-serif';
+    ctx.fillText('BY GURU KRUPA', cx, 410);
 
     ctx.fillStyle = dark ? '#C9A84C' : '#7D5A3C';
-    ctx.font = '300 28px "Jost", sans-serif';
-    ctx.fillText('Ancient wisdom. Modern clarity.', cx, 426);
+    ctx.font = '300 25px "Jost", sans-serif';
+    ctx.fillText('Ancient wisdom. Modern clarity.', cx, 446);
 
     ctx.strokeStyle = 'rgba(201,168,76,0.5)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx - 140, 466);
-    ctx.lineTo(cx + 140, 466);
+    ctx.moveTo(cx - 140, 474);
+    ctx.lineTo(cx + 140, 474);
     ctx.stroke();
 
     ctx.fillStyle = dark ? '#E7CB78' : '#463f90';
@@ -438,7 +446,7 @@ export async function downloadVisitingCardPng(
   }
 
   const link = document.createElement('a');
-  link.download = `guru-kripa-visiting-card-${format}-${theme}.png`;
+  link.download = `guru-krupa-visiting-card-${format}-${theme}.png`;
   link.href = canvas.toDataURL('image/png');
   document.body.appendChild(link);
   link.click();
