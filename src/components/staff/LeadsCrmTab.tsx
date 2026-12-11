@@ -397,7 +397,7 @@ export const LeadsCrmTab: React.FC<LeadsCrmTabProps> = ({
                       href={buildWhatsAppUrl(
                         lead.whatsapp,
                         reportUrl
-                          ? `Namaste ${lead.parentName} ji, here is your personalized Guru Kripa report from Geetha Sree & Leena Jain:\n${reportUrl}`
+                          ? `Namaste ${lead.parentName} ji, here is your personalized Guru Kripa report from Geitasre & Leena Jain:\n${reportUrl}`
                           : `Namaste ${lead.parentName} ji! Warm regards from Guru Kripa.`
                       )}
                       target="_blank"

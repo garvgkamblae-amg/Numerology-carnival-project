@@ -101,7 +101,7 @@ export const PosterStudioTab: React.FC<PosterStudioTabProps> = ({
       settings.carnivalName,
       settings.eventDate,
       settings.stallLocation,
-      `Geetha: ${GURU_KRIPA_EXPERTS[0].phone}`,
+      `Geitasre: ${GURU_KRIPA_EXPERTS[0].phone}`,
       `Leena: ${GURU_KRIPA_EXPERTS[1].phone}`,
     ]
       .filter(Boolean)

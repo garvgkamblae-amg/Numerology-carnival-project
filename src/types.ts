@@ -110,7 +110,7 @@ export interface ExpertProfile {
 export const GURU_KRIPA_EXPERTS: ExpertProfile[] = [
   {
     id: 'geetha-sree',
-    name: 'Geetha Sree',
+    name: 'Geitasre',
     specialty: 'Numerology · Name Analysis · Tarot Reading',
     phone: '+91 78160 83125',
     email: 'geethakamblae@gmail.com',
@@ -301,8 +301,8 @@ export const BRAND_IMAGES = {
   study: '/src/assets/images/child_study_focus_1796851449091.jpg',
   backdropArt: '/src/assets/images/guru_kripa_backdrop_art_1796930059816.jpg',
   menuCardArt: '/src/assets/images/guru_kripa_menu_art_1796930060189.jpg',
-  backdropMaster: '/src/assets/images/guru_kripa_vendor_backdrop_final.jpg',
+  backdropMaster: '/src/assets/images/guru_kripa_vendor_backdrop_geitasre.jpg',
   backdropVendorPng: '/assets/guru-kripa-vendor-backdrop-3200x1800.png',
-  menuCardMaster: '/src/assets/images/guru_kripa_menu_card_v1_1796931062386.jpg',
-  stallMockup: '/src/assets/images/guru_kripa_mockup_whole_fol_1796972519148.jpg',
+  menuCardMaster: '/src/assets/images/guru_kripa_menu_geitasre_1796990447175.jpg',
+  stallMockup: '/src/assets/images/guru_kripa_mockup_geitasre_1796990445950.jpg',
 } as const;

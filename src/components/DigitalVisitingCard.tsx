@@ -113,7 +113,7 @@ export const VisitingCardVisual: React.FC<VisitingCardVisualProps> = ({
               dark ? 'text-[#F5EFE6]' : 'text-[#1b1a17]'
             }`}
           >
-            Geetha Sree &amp; Leena Jain
+            Geitasre &amp; Leena Jain
           </p>
           <p
             className={`mt-0.5 text-xs ${
@@ -243,7 +243,7 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
   const handleShareCard = async () => {
     const shareData = {
       title: 'Guru Kripa — Digital Visiting Card',
-      text: 'Guru Kripa (Geetha Sree & Leena Jain) — Ancient wisdom. Modern clarity. Save our contact or book a consultation:',
+      text: 'Guru Kripa (Geitasre & Leena Jain) — Ancient wisdom. Modern clarity. Save our contact or book a consultation:',
       url: cardUrl,
     };
     if (navigator.share) {
@@ -340,14 +340,14 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
             <a
               href={buildWhatsAppUrl(
                 GURU_KRIPA_EXPERTS[0].phone,
-                'Namaste Geetha Sree ji! I saved the Guru Kripa Digital Visiting Card and would love to connect.'
+                'Namaste Geitasre ji! I saved the Guru Kripa Digital Visiting Card and would love to connect.'
               )}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 text-xs font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
             >
               <ExternalLink className="h-3.5 w-3.5 text-[#463f90]" />
-              WhatsApp Geetha
+              WhatsApp Geitasre
             </a>
 
             <a

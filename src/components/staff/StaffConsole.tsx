@@ -16,7 +16,6 @@ import type { Booking, Lead, StallSettings } from '../../types';
 import {
   auth,
   checkIsAuthorizedStaff,
-  OWNER_EMAIL,
   signInStaffWithGoogle,
   signOutStaff,
   subscribeToBookings,
@@ -188,7 +187,7 @@ export const StaffConsole: React.FC<StaffConsoleProps> = ({
             Practice Access Required
           </h1>
           <p className="text-sm text-zinc-600">
-            Signed in as <strong className="text-[#1b1a17]">{user.email}</strong>. Client leads and bookings are restricted to authorized Guru Kripa staff ({OWNER_EMAIL}).
+            Signed in as <strong className="text-[#1b1a17]">{user.email}</strong>. This workspace is restricted to authorized Guru Kripa staff only.
           </p>
           <div className="flex flex-col gap-2.5 pt-2">
             <button

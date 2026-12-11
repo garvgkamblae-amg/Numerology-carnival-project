@@ -158,7 +158,7 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
       settings.carnivalName,
       settings.eventDate,
       settings.stallLocation,
-      `Geetha Sree: ${GURU_KRIPA_EXPERTS[0].phone}`,
+      `Geitasre: ${GURU_KRIPA_EXPERTS[0].phone}`,
       `Leena Jain: ${GURU_KRIPA_EXPERTS[1].phone}`,
     ]
       .filter(Boolean)
@@ -405,7 +405,7 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
             dark ? 'text-[#C9A84C]' : 'text-[#2F1758]'
           }`}
         >
-          Guided by Geetha Sree &amp; Leena Jain
+          Guided by Geitasre &amp; Leena Jain
         </p>
         {resolvedStallLine && (
           <p
@@ -842,7 +842,7 @@ export async function downloadCarnivalPosterPng(options: {
 
   ctx.fillStyle = dark ? '#C9A84C' : '#2F1758';
   ctx.font = '700 40px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Guided by Geetha Sree & Leena Jain', W / 2, H - 160);
+  ctx.fillText('Guided by Geitasre & Leena Jain', W / 2, H - 160);
 
   if (options.stallLine.trim()) {
     ctx.fillStyle = dark ? 'rgba(245, 239, 230, 0.85)' : '#7D5A3C';

@@ -96,10 +96,10 @@ async function startServer() {
           expert_route: {
             type: 'choice',
             instructions:
-              'Which consultation track should handle this inquiry: Numerology & Name Analysis track (Geetha Sree), Vastu Energy Science & Holistic Harmony track (Leena Jain), or Joint / Either Expert?',
+              'Which consultation track should handle this inquiry: Numerology & Name Analysis track (Geitasre), Vastu Energy Science & Holistic Harmony track (Leena Jain), or Joint / Either Expert?',
             criteria: {
               either_expert:
-                'General introductory inquiry or balanced mix suitable for either Geetha Sree or Leena Jain.',
+                'General introductory inquiry or balanced mix suitable for either Geitasre or Leena Jain.',
               geetha_sree:
                 'Primary focus on Numerology, Child Name Analysis, Business Numerology, or Signature Analysis.',
               leena_jain:

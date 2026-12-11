@@ -300,7 +300,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
             </p>
           </div>
 
-          <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-zinc-600">
                 Parent / Client Name *
@@ -329,9 +329,20 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                 className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-600">
+                Date of Birth
+              </label>
+              <input
+                type="date"
+                value={subjectDob}
+                onChange={(e) => setSubjectDob(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
+              />
+            </div>
           </div>
 
-          <div className="grid gap-3.5 sm:grid-cols-3">
+          <div className="grid gap-3.5 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-zinc-600">
                 Service Interest
@@ -350,26 +361,15 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-zinc-600">
-                Child / Subject Name
+                Child / Reading Subject Name
               </label>
               <input
                 type="text"
                 maxLength={80}
-                placeholder="Optional (for reading)"
+                placeholder="Optional (if reading is for child / family member)"
                 value={subjectName}
                 onChange={(e) => setSubjectName(e.target.value)}
                 className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-600">
-                Date of Birth
-              </label>
-              <input
-                type="date"
-                value={subjectDob}
-                onChange={(e) => setSubjectDob(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -456,7 +456,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="block text-xs font-medium text-zinc-600">
-                Notes for Geetha Sree / Leena Jain
+                Notes for Geitasre / Leena Jain
               </label>
               <button
                 type="button"
@@ -507,7 +507,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                 href={buildWhatsAppUrl(
                   lastSaved.whatsapp,
                   lastSaved.reportUrl
-                    ? `Namaste ${lastSaved.parentName} ji, here is your personalized Guru Kripa report prepared by Geetha Sree & Leena Jain:\n${lastSaved.reportUrl}`
+                    ? `Namaste ${lastSaved.parentName} ji, here is your personalized Guru Kripa report prepared by Geitasre & Leena Jain:\n${lastSaved.reportUrl}`
                     : `Namaste ${lastSaved.parentName} ji! Thank you for connecting with Guru Kripa regarding ${lastSaved.serviceInterest}. We will share your details shortly.`
                 )}
                 target="_blank"
@@ -604,7 +604,12 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
                         {lead.parentName}
                       </p>
                       <p className="text-xs text-zinc-500 truncate tabular-nums">
-                        {lead.childName ? `${lead.childName}${lead.childDob ? ` · ${lead.childDob}` : ''}` : lead.whatsapp}
+                        {[
+                          lead.childName || lead.whatsapp,
+                          lead.childDob ? `DOB ${lead.childDob}` : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </p>
                     </div>
                     <button

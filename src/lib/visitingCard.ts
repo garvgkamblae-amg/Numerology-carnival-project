@@ -59,7 +59,7 @@ export function buildGuruKripaVCard(settings: StallSettings): string {
     'BEGIN:VCARD',
     'VERSION:3.0',
     'N:Kripa;Guru;;;',
-    'FN:Guru Kripa — Geetha Sree & Leena Jain',
+    'FN:Guru Kripa — Geitasre & Leena Jain',
     'ORG:Guru Kripa',
     'TITLE:Numerology · Tarot Reading · Name Analysis · Vastu Energy Science',
     `TEL;TYPE=CELL,VOICE:+${geethaDigits}`,
@@ -258,7 +258,7 @@ export async function downloadVisitingCardPng(
 
     ctx.fillStyle = dark ? '#F5EFE6' : '#1b1a17';
     ctx.font = '600 36px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('Geetha Sree & Leena Jain', 78, 326);
+    ctx.fillText('Geitasre & Leena Jain', 78, 326);
 
     ctx.fillStyle = dark ? 'rgba(245,239,230,0.82)' : '#52525b';
     ctx.font = '400 18px "Inter", sans-serif';
@@ -269,7 +269,7 @@ export async function downloadVisitingCardPng(
     ctx.fillStyle = dark ? '#C9A84C' : '#463f90';
     ctx.font = '500 17px "Inter", sans-serif';
     ctx.fillText(
-      `Geetha Sree: ${GURU_KRIPA_EXPERTS[0].phone}  ·  ${GURU_KRIPA_EXPERTS[0].email}`,
+      `Geitasre: ${GURU_KRIPA_EXPERTS[0].phone}  ·  ${GURU_KRIPA_EXPERTS[0].email}`,
       78,
       490
     );
@@ -372,7 +372,7 @@ export async function downloadVisitingCardPng(
 
     ctx.fillStyle = dark ? '#F5EFE6' : '#1b1a17';
     ctx.font = '600 54px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('Geetha Sree & Leena Jain', cx, 594);
+    ctx.fillText('Geitasre & Leena Jain', cx, 594);
 
     // 12 Services compact panel
     const panelX = 96;
@@ -426,7 +426,7 @@ export async function downloadVisitingCardPng(
     ctx.fillStyle = dark ? 'rgba(245,239,230,0.9)' : '#1b1a17';
     ctx.font = '500 21px "Inter", sans-serif';
     ctx.fillText(
-      `Geetha Sree: ${GURU_KRIPA_EXPERTS[0].phone}  ·  ${GURU_KRIPA_EXPERTS[0].email}`,
+      `Geitasre: ${GURU_KRIPA_EXPERTS[0].phone}  ·  ${GURU_KRIPA_EXPERTS[0].email}`,
       cx,
       H - 142
     );

@@ -37,6 +37,7 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
 
   const [parentName, setParentName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [dob, setDob] = useState('');
   const [serviceName, setServiceName] = useState('Numerology');
   const [preferredDate, setPreferredDate] = useState('');
   const [preferredSlot, setPreferredSlot] = useState('Morning (10 AM – 1 PM)');
@@ -52,6 +53,7 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
       setShowAddForm(true);
       setParentName(prefillLead.parentName);
       setWhatsapp(prefillLead.whatsapp);
+      setDob(prefillLead.childDob || '');
       setServiceName(
         prefillLead.checkType === 'vastu' ? 'Vastu' : 'Name Analysis'
       );
@@ -80,6 +82,14 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
       return;
     }
     setSubmitting(true);
+    const trimmedNotes = notes.trim();
+    const combinedNotes = [
+      dob.trim() ? `DOB: ${dob.trim()}` : '',
+      trimmedNotes,
+    ]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, 500);
     try {
       await createBookingRecord({
         parentName: parentName.trim(),
@@ -87,7 +97,7 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
         serviceName,
         preferredDate: preferredDate.trim(),
         preferredSlot,
-        notes: notes.trim(),
+        notes: combinedNotes,
         status: 'confirmed',
         leadId: linkedLeadId,
         feeAmount: Math.max(0, Number(feeAmount) || 0),
@@ -97,6 +107,7 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
       }
       setParentName('');
       setWhatsapp('');
+      setDob('');
       setPreferredDate('');
       setNotes('');
       setLinkedLeadId('');
@@ -177,6 +188,15 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
               />
             </div>
             <div>
+              <label className="block text-xs font-medium text-[#7D5A3C]">Date of Birth</label>
+              <input
+                type="date"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3 text-sm tabular-nums"
+              />
+            </div>
+            <div>
               <label className="block text-xs font-medium text-[#7D5A3C]">Service</label>
               <select
                 value={serviceName}
@@ -191,7 +211,7 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#7D5A3C]">Date</label>
+              <label className="block text-xs font-medium text-[#7D5A3C]">Appointment Date</label>
               <input
                 type="date"
                 value={preferredDate}
@@ -212,6 +232,9 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
                 <option value="Flexible / Weekend">Flexible / Weekend</option>
               </select>
             </div>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-[#7D5A3C]">Fee (₹)</label>
               <input
@@ -222,18 +245,17 @@ export const BookingsTab: React.FC<BookingsTabProps> = ({
                 className="mt-1 w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3 text-sm tabular-nums"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-[#7D5A3C]">Notes</label>
-            <input
-              type="text"
-              maxLength={400}
-              placeholder="Online call or home visit address note..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="mt-1 w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3.5 text-sm"
-            />
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-[#7D5A3C]">Notes</label>
+              <input
+                type="text"
+                maxLength={400}
+                placeholder="Online call or home visit address note..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="mt-1 w-full min-h-[44px] rounded-xl border border-[#7D5A3C]/25 bg-white px-3.5 text-sm"
+              />
+            </div>
           </div>
 
           {error && <p className="text-xs text-red-700">{error}</p>}

@@ -7,8 +7,6 @@ import {
   ChevronUp,
   Contact,
   ExternalLink,
-  FileImage,
-  Lock,
   Mail,
   Phone,
 } from 'lucide-react';
@@ -22,22 +20,17 @@ import {
   buildWhatsAppUrl,
   composeBookingConfirmationMessage,
 } from '../lib/whatsapp';
-import { DailyTarotDraw } from './DailyTarotDraw';
 import { LotusLogo } from './LotusLogo';
 import { NeumerologyIntakeEmbed } from './NeumerologyIntakeEmbed';
 import { SacredWheelMotif } from './SacredWheelMotif';
 
 interface ParentLandingViewProps {
   settings: StallSettings;
-  onOpenStaff: () => void;
-  onOpenPoster: () => void;
   onOpenVisitingCard: () => void;
 }
 
 export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
   settings,
-  onOpenStaff,
-  onOpenPoster,
   onOpenVisitingCard,
 }) => {
   const [showDeeperServices, setShowDeeperServices] = useState(false);
@@ -46,6 +39,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
   // Consultation booking state
   const [bookName, setBookName] = useState('');
   const [bookPhone, setBookPhone] = useState('');
+  const [bookDob, setBookDob] = useState('');
   const [bookService, setBookService] = useState('Numerology');
   const [bookDate, setBookDate] = useState('');
   const [bookSlot, setBookSlot] = useState('Morning (10 AM – 1 PM)');
@@ -82,6 +76,13 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
     }
 
     setBookSubmitting(true);
+    const combinedNotes = [
+      bookDob.trim() ? `DOB: ${bookDob.trim()}` : '',
+      bookNotes.trim(),
+    ]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, 500);
     try {
       await createBookingRecord({
         parentName: bookName.trim(),
@@ -89,7 +90,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
         serviceName: bookService,
         preferredDate: bookDate.trim(),
         preferredSlot: bookSlot,
-        notes: bookNotes.trim(),
+        notes: combinedNotes,
         status: 'pending',
         feeAmount: settings.consultationPrice || 0,
       });
@@ -101,6 +102,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
       });
       setBookName('');
       setBookPhone('');
+      setBookDob('');
       setBookNotes('');
     } catch {
       setBookError(
@@ -131,9 +133,6 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-zinc-500">
-            <a href="#daily-tarot" className="hover:text-[#1b1a17] transition-colors whitespace-nowrap">
-              Daily Tarot
-            </a>
             <a href="#services" className="hover:text-[#1b1a17] transition-colors whitespace-nowrap">
               Services
             </a>
@@ -153,13 +152,6 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenStaff}
-              className="hidden sm:inline-flex min-h-[38px] items-center text-xs font-medium text-zinc-500 hover:text-[#1b1a17] transition-colors whitespace-nowrap"
-            >
-              Sign in
-            </button>
             <a
               href="#book"
               className="btn-accent inline-flex min-h-[38px] items-center justify-center rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap"
@@ -171,11 +163,12 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
       </header>
 
       <main id="top">
-        {/* Serene Editorial Hero with Centered Whole-Circle Flower of Life Background */}
+        {/* Serene Editorial Hero */}
         <section className="relative overflow-hidden border-b border-zinc-200/70">
           <SacredWheelMotif
-            opacity={0.28}
-            className="absolute inset-0 h-full w-full"
+            size={780}
+            opacity={0.075}
+            className="absolute left-1/2 top-1/2"
           />
 
           <div className="relative mx-auto max-w-3xl px-4 py-20 sm:px-6 sm:py-28 text-center">
@@ -189,7 +182,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
             </h1>
 
             <p className="rise rise-2 mx-auto mt-6 max-w-xl text-sm sm:text-base leading-relaxed text-zinc-600">
-              Guided by <strong className="font-medium text-[#1b1a17]">Geetha Sree &amp; Leena Jain</strong>.
+              Guided by <strong className="font-medium text-[#1b1a17]">Geitasre &amp; Leena Jain</strong>.
               Plain-language, positive-only consultations and keepsake reports—prepared inside our dedicated practice workspace and delivered directly to you.
             </p>
 
@@ -203,10 +196,10 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
                 <ArrowRight className="h-4 w-4" />
               </a>
               <a
-                href="#daily-tarot"
+                href="#services"
                 className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-[#1b1a17] hover:border-[#463f90]/50 transition-colors whitespace-nowrap"
               >
-                Draw daily Tarot card
+                Explore services
               </a>
             </div>
 
@@ -215,12 +208,6 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
             </p>
           </div>
         </section>
-
-        {/* Interactive Daily Tarot Card Draw Mini-Experience */}
-        <DailyTarotDraw
-          settings={settings}
-          onBookTarot={scrollToBookWithService}
-        />
 
         {/* Core 4 Consultations + Expandable 8 Specialized Offerings */}
         <section id="services" className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
@@ -344,7 +331,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
                 {
                   step: '2',
                   title: 'Prepared by our experts',
-                  body: 'Geetha Sree & Leena Jain craft your personalized chart and number breakdown inside our practice workspace.',
+                  body: 'Geitasre & Leena Jain craft your personalized chart and number breakdown inside our practice workspace.',
                 },
                 {
                   step: '3',
@@ -377,7 +364,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
                   <LotusLogo size={56} logoDataUrl={settings.logoDataUrl} />
                   <div>
                     <h2 className="font-display text-3xl font-light text-[#1b1a17]">
-                      Geetha Sree &amp; Leena Jain
+                      Geitasre &amp; Leena Jain
                     </h2>
                     <p className="text-xs text-zinc-500">
                       Numerology · Tarot Reading · Name Analysis · Vastu Energy Science
@@ -569,7 +556,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleBookingSubmit} className="space-y-4">
-                    <div className="grid gap-3.5 sm:grid-cols-2">
+                    <div className="grid gap-3.5 sm:grid-cols-3">
                       <div>
                         <label className="block text-xs font-medium text-zinc-600">
                           Your Name
@@ -596,6 +583,17 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
                           value={bookPhone}
                           onChange={(e) => setBookPhone(e.target.value)}
                           className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-4 text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-600">
+                          Date of Birth
+                        </label>
+                        <input
+                          type="date"
+                          value={bookDob}
+                          onChange={(e) => setBookDob(e.target.value)}
+                          className="mt-1 w-full min-h-[44px] rounded-full border border-zinc-300 bg-[#fafafa] px-3.5 text-sm tabular-nums focus:border-[#463f90] focus:bg-white focus:outline-none"
                         />
                       </div>
                     </div>
@@ -652,7 +650,7 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
                       <textarea
                         rows={2}
                         maxLength={500}
-                        placeholder="Share anything helpful so Geetha Sree & Leena Jain come prepared..."
+                        placeholder="Share anything helpful so Geitasre & Leena Jain come prepared..."
                         value={bookNotes}
                         onChange={(e) => setBookNotes(e.target.value)}
                         className="mt-1 w-full rounded-2xl border border-zinc-300 bg-[#fafafa] px-4 py-2.5 text-sm focus:border-[#463f90] focus:bg-white focus:outline-none"
@@ -708,22 +706,6 @@ export const ParentLandingView: React.FC<ParentLandingViewProps> = ({
             >
               <Contact className="h-3.5 w-3.5" />
               Visiting Card
-            </button>
-            <button
-              type="button"
-              onClick={onOpenPoster}
-              className="inline-flex min-h-[36px] items-center gap-1.5 hover:text-[#1b1a17] transition-colors whitespace-nowrap"
-            >
-              <FileImage className="h-3.5 w-3.5" />
-              Backdrop &amp; Menu
-            </button>
-            <button
-              type="button"
-              onClick={onOpenStaff}
-              className="inline-flex min-h-[36px] items-center gap-1.5 hover:text-[#1b1a17] transition-colors whitespace-nowrap"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              Practice Workspace
             </button>
           </div>
         </div>

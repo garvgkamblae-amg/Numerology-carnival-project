@@ -68,7 +68,7 @@ export const NeumerologyIntakeEmbed: React.FC<NeumerologyIntakeEmbedProps> = ({
               Loading Guru Kripa Intake Form...
             </p>
             <p className="mt-1.5 text-xs text-zinc-500">
-              Submitting sends your birth &amp; contact details straight to Geetha Sree &amp; Leena Jain’s workspace.
+              Submitting sends your birth &amp; contact details straight to Geitasre &amp; Leena Jain’s workspace.
             </p>
           </div>
         )}

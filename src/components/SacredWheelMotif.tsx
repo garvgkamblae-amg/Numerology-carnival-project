@@ -1,5 +1,4 @@
 import React from 'react';
-import { WHOLE_FOL_CENTERS } from './StallBackdropBanner';
 
 interface SacredWheelMotifProps {
   size?: number;
@@ -8,48 +7,73 @@ interface SacredWheelMotifProps {
 }
 
 /**
- * Complete whole-circle Sacred Geometry Flower of Life emblem centered cleanly
- * in the background of Guru Kripa editorial sections, matching the intact
- * double-ring circular Flower of Life symbol.
+ * Subtle slow-drifting geometric wheel watermark matching the calm
+ * editorial Neumerology aesthetic behind hero and sign-in sections.
  */
 export const SacredWheelMotif: React.FC<SacredWheelMotifProps> = ({
-  size = 560,
-  opacity = 0.24,
+  size = 720,
+  opacity = 0.08,
   className = '',
 }) => {
+  const spokes = Array.from({ length: 12 }, (_, i) => i * 30);
+
   return (
-    <div
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 400 400"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className={`pointer-events-none select-none flex items-center justify-center ${className}`}
+      className={`pointer-events-none select-none motif-drift ${className}`}
+      style={{ color: 'var(--gold)', opacity }}
     >
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 260 260"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="h-[92%] w-auto max-w-[92vw]"
-        style={{ color: 'var(--gold)', opacity }}
-      >
-        <defs>
-          <clipPath id="gk-hero-whole-fol-clip">
-            <circle cx="130" cy="130" r="108" />
-          </clipPath>
-          <radialGradient id="gk-hero-whole-fol-fade" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fafafa" stopOpacity="0.65" />
-            <stop offset="68%" stopColor="#fafafa" stopOpacity="0.20" />
-            <stop offset="100%" stopColor="#fafafa" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="130" cy="130" r="116" stroke="currentColor" strokeWidth="1.6" />
-        <circle cx="130" cy="130" r="108" stroke="currentColor" strokeWidth="1.3" />
-        <g clipPath="url(#gk-hero-whole-fol-clip)" stroke="currentColor" strokeWidth="1.05">
-          {WHOLE_FOL_CENTERS.map(([cx, cy], idx) => (
-            <circle key={idx} cx={cx} cy={cy} r="36" />
-          ))}
-        </g>
-        <circle cx="130" cy="130" r="108" fill="url(#gk-hero-whole-fol-fade)" />
-      </svg>
-    </div>
+      <circle cx="200" cy="200" r="192" stroke="currentColor" strokeWidth="0.9" />
+      <circle
+        cx="200"
+        cy="200"
+        r="164"
+        stroke="currentColor"
+        strokeWidth="0.7"
+        strokeDasharray="3 5"
+      />
+      <circle cx="200" cy="200" r="128" stroke="currentColor" strokeWidth="0.8" />
+      <circle cx="200" cy="200" r="84" stroke="currentColor" strokeWidth="0.7" />
+      <circle cx="200" cy="200" r="36" stroke="currentColor" strokeWidth="0.7" />
+
+      {spokes.map((angle) => {
+        const rad = (angle * Math.PI) / 180;
+        const x1 = 200 + Math.cos(rad) * 36;
+        const y1 = 200 + Math.sin(rad) * 36;
+        const x2 = 200 + Math.cos(rad) * 192;
+        const y2 = 200 + Math.sin(rad) * 192;
+        const dotX = 200 + Math.cos(rad) * 128;
+        const dotY = 200 + Math.sin(rad) * 128;
+        return (
+          <g key={angle}>
+            <line
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="currentColor"
+              strokeWidth="0.6"
+            />
+            <circle cx={dotX} cy={dotY} r="2.2" fill="currentColor" />
+          </g>
+        );
+      })}
+
+      <polygon
+        points="200,72 311,264 89,264"
+        stroke="currentColor"
+        strokeWidth="0.7"
+      />
+      <polygon
+        points="200,328 311,136 89,136"
+        stroke="currentColor"
+        strokeWidth="0.7"
+      />
+    </svg>
   );
 };

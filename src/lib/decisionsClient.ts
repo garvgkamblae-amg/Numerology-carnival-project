@@ -59,7 +59,7 @@ export function formatDecisionServiceLabel(key: string): string {
 }
 
 export function formatExpertRouteLabel(key: string): string {
-  if (key === 'geetha_sree') return 'Geetha Sree';
+  if (key === 'geetha_sree') return 'Geitasre';
   if (key === 'leena_jain') return 'Leena Jain';
-  return 'Geetha Sree or Leena Jain';
+  return 'Geitasre or Leena Jain';
 }

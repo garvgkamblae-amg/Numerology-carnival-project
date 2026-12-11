@@ -174,7 +174,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </div>
 
           <p className="text-xs text-[#7D5A3C] border-t border-[#7D5A3C]/15 pt-3">
-            Featured Experts listed on Parent Page: <strong className="text-[#2F1758]">Geetha Sree &amp; Leena Jain</strong> (ready to expand with bios and photos once details are finalized).
+            Featured Experts listed on Parent Page: <strong className="text-[#2F1758]">Geitasre &amp; Leena Jain</strong> (ready to expand with bios and photos once details are finalized).
           </p>
         </div>
 

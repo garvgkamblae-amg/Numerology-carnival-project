@@ -82,7 +82,7 @@ export const FollowUpQueueTab: React.FC<FollowUpQueueTabProps> = ({
     },
     day7: {
       label: '7 Days (Week 1)',
-      subtitle: 'Personal check-in + priority consultation slots with Geetha Sree & Leena Jain',
+      subtitle: 'Personal check-in + priority consultation slots with Geitasre & Leena Jain',
       recommendedHours: 168,
       pending: stageCounts.day7Pending,
     },
