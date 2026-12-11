@@ -6,11 +6,17 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   QrCode,
   Share2,
   UserPlus,
 } from 'lucide-react';
-import { GURU_KRIPA_SERVICES, type StallSettings } from '../types';
+import {
+  GURU_KRIPA_EXPERTS,
+  GURU_KRIPA_SERVICES,
+  type StallSettings,
+} from '../types';
+import { NEUMEROLOGY_INTAKE_FORM_URL } from './NeumerologyIntakeEmbed';
 import {
   downloadGuruKripaVCard,
   downloadVisitingCardPng,
@@ -114,7 +120,7 @@ export const VisitingCardVisual: React.FC<VisitingCardVisualProps> = ({
               dark ? 'text-[#F5EFE6]/75' : 'text-zinc-500'
             }`}
           >
-            Numerology · Name Analysis · Vastu Energy Science &amp; Holistic Consultations
+            Numerology · Tarot Reading · Name Analysis · Vastu Energy Science
           </p>
         </div>
 
@@ -153,14 +159,34 @@ export const VisitingCardVisual: React.FC<VisitingCardVisualProps> = ({
 
         {/* Contact Details & Optional Inline Card QR */}
         <div
-          className={`flex flex-col gap-3 border-t pt-4 text-xs ${
+          className={`flex flex-col gap-2.5 border-t pt-4 text-xs ${
             dark ? 'border-[#C9A84C]/25 text-[#F5EFE6]/85' : 'border-zinc-200/90 text-zinc-600'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
-            <span>{settings.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : 'Guru Kripa Consultation'}</span>
-            <span>{settings.stallLocation || settings.carnivalName}</span>
+          <div className="space-y-1.5">
+            {GURU_KRIPA_EXPERTS.map((expert) => (
+              <div
+                key={expert.id}
+                className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 tabular-nums"
+              >
+                <span className={dark ? 'font-medium text-[#E7CB78]' : 'font-medium text-[#2F1758]'}>
+                  {expert.name}
+                </span>
+                <span className="text-[11px]">{expert.phone}</span>
+                <span className={`w-full text-[11px] ${dark ? 'text-[#F5EFE6]/70' : 'text-zinc-500'}`}>
+                  {expert.email}
+                </span>
+              </div>
+            ))}
           </div>
+
+          {(settings.eventDate || settings.stallLocation) && (
+            <p className={`pt-1 text-[11px] ${dark ? 'text-[#C9A84C]/90' : 'text-zinc-500'}`}>
+              {[settings.carnivalName, settings.eventDate, settings.stallLocation]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
 
           {showInlineQr && (
             <div className="pt-2 flex justify-center">
@@ -313,26 +339,49 @@ export const DigitalVisitingCardPage: React.FC<DigitalVisitingCardPageProps> = (
           <div className="grid grid-cols-2 gap-2.5">
             <a
               href={buildWhatsAppUrl(
-                settings.whatsappNumber,
-                'Namaste Guru Kripa! I saved your Digital Visiting Card and would love to connect.'
+                GURU_KRIPA_EXPERTS[0].phone,
+                'Namaste Geetha Sree ji! I saved the Guru Kripa Digital Visiting Card and would love to connect.'
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-xs sm:text-sm font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
+              className="min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 text-xs font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
             >
-              <ExternalLink className="h-4 w-4 text-[#463f90]" />
-              WhatsApp
+              <ExternalLink className="h-3.5 w-3.5 text-[#463f90]" />
+              WhatsApp Geetha
             </a>
 
-            <button
-              type="button"
-              onClick={onBookSession}
-              className="min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-xs sm:text-sm font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
+            <a
+              href={buildWhatsAppUrl(
+                GURU_KRIPA_EXPERTS[1].phone,
+                'Namaste Leena Jain ji! I saved the Guru Kripa Digital Visiting Card and would love to connect.'
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[46px] inline-flex items-center justify-center gap-1.5 rounded-full border border-zinc-300 bg-white px-3 text-xs font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
             >
-              <Calendar className="h-4 w-4 text-[#463f90]" />
-              Book Session
-            </button>
+              <ExternalLink className="h-3.5 w-3.5 text-[#463f90]" />
+              WhatsApp Leena
+            </a>
           </div>
+
+          <button
+            type="button"
+            onClick={onBookSession}
+            className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-4 text-xs sm:text-sm font-medium text-[#1b1a17] hover:border-[#463f90] whitespace-nowrap"
+          >
+            <Calendar className="h-4 w-4 text-[#463f90]" />
+            Book a 1-on-1 Consultation
+          </button>
+
+          <a
+            href={NEUMEROLOGY_INTAKE_FORM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full border border-[#463f90]/45 bg-white px-4 text-xs sm:text-sm font-medium text-[#463f90] hover:bg-[#463f90]/5 whitespace-nowrap"
+          >
+            <FileText className="h-4 w-4" />
+            Fill Client Reading Intake Form
+          </a>
 
           <div className="grid grid-cols-2 gap-2.5">
             <button

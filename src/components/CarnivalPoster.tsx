@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   BRAND_IMAGES,
+  GURU_KRIPA_EXPERTS,
   GURU_KRIPA_SERVICES,
   type ServiceOffering,
   type StallSettings,
@@ -27,8 +28,14 @@ const ORDERED_12_SERVICES: ServiceOffering[] = [...GURU_KRIPA_SERVICES].sort(
   (a, b) => Number(a.number) - Number(b.number)
 );
 
-const CORE_4_SERVICES: ServiceOffering[] = ORDERED_12_SERVICES.filter(
-  (s) => s.category === 'core'
+const CORE_4_IDS = new Set([
+  'numerology',
+  'name-analysis',
+  'tarot-cards',
+  'vastu-energy-science',
+]);
+const CORE_4_SERVICES: ServiceOffering[] = ORDERED_12_SERVICES.filter((s) =>
+  CORE_4_IDS.has(s.id)
 );
 
 /**
@@ -107,10 +114,10 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
   settings,
   qrUrl,
   theme = 'midnight',
-  logoVariant = 'violet_lotus',
+  logoVariant = 'gkc_crest',
   servicesMode = 'all_12',
   headline = "WHAT'S YOUR CHILD'S LUCKY NUMBER?",
-  subline = 'Personalized Numerology, Name Analysis & 12 Holistic Consultations',
+  subline = 'Personalized Numerology, Tarot Reading, Name Analysis & 12 Holistic Consultations',
   offerBanner,
   stallLine,
 }) => {
@@ -151,7 +158,8 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
       settings.carnivalName,
       settings.eventDate,
       settings.stallLocation,
-      settings.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : '',
+      `Geetha Sree: ${GURU_KRIPA_EXPERTS[0].phone}`,
+      `Leena Jain: ${GURU_KRIPA_EXPERTS[1].phone}`,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -209,8 +217,8 @@ export const CarnivalPoster: React.FC<CarnivalPosterProps> = ({
           <div className="h-16 w-16 sm:h-20 sm:w-20 print:h-24 print:w-24 rounded-full bg-[#F5F3F0] ring-2 ring-[#C9A84C] overflow-hidden flex items-center justify-center">
             <img
               src={logoSrc}
-              alt="Guru Kripa GKC crest"
-              className="h-full w-full object-contain scale-[1.14]"
+              alt="Guru Kripa official lotus logo"
+              className="h-full w-full object-cover scale-[1.04]"
             />
           </div>
         )}
@@ -604,8 +612,8 @@ export async function downloadCarnivalPosterPng(options: {
       ctx.fillStyle = '#F5F3F0';
       ctx.fill();
       ctx.clip();
-      const drawSize = logoRadius * 2.24;
-      const scale = Math.min(drawSize / logoImg.width, drawSize / logoImg.height);
+      const drawSize = logoRadius * 2.08;
+      const scale = Math.max(drawSize / logoImg.width, drawSize / logoImg.height);
       ctx.drawImage(
         logoImg,
         logoCx - (logoImg.width * scale) / 2,

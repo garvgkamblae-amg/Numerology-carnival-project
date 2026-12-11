@@ -18,8 +18,12 @@ import {
 import { createLeadRecord, isValidPhoneInput } from '../../lib/firebase';
 import { checkPractitionerNoteTone } from '../../lib/decisionsClient';
 import { buildWhatsAppUrl } from '../../lib/whatsapp';
+import {
+  NEUMEROLOGY_INTAKE_FORM_URL,
+  NEUMEROLOGY_WORKSPACE_URL,
+} from '../NeumerologyIntakeEmbed';
 
-export const NEUMEROLOGY_WORKSPACE_URL = 'https://numerology-app-psi.vercel.app/overview';
+export { NEUMEROLOGY_WORKSPACE_URL };
 
 interface QuickCheckTabProps {
   leads: Lead[];
@@ -60,6 +64,7 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
     reportUrl: string;
   } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedIntakeLink, setCopiedIntakeLink] = useState(false);
 
   const stats = useMemo(() => {
     const totalContacts = leads.length;
@@ -208,15 +213,26 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
           </p>
         </div>
 
-        <a
-          href={NEUMEROLOGY_WORKSPACE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-accent inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-medium whitespace-nowrap self-start sm:self-auto"
-        >
-          Open Neumerology Software
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <a
+            href={NEUMEROLOGY_INTAKE_FORM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#463f90]/40 bg-white px-4 py-2 text-xs font-medium text-[#463f90] hover:bg-[#463f90]/5 whitespace-nowrap"
+          >
+            Client Intake Form
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+          <a
+            href={NEUMEROLOGY_WORKSPACE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-accent inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-medium whitespace-nowrap"
+          >
+            Open Neumerology Software
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
       </div>
 
       {/* Overview Metric Strip */}
@@ -529,15 +545,33 @@ export const QuickCheckTab: React.FC<QuickCheckTabProps> = ({
               <br />
               3. Paste the private report link back onto the client record to send via WhatsApp.
             </p>
-            <a
-              href={NEUMEROLOGY_WORKSPACE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-zinc-300 px-4 text-xs font-medium text-[#463f90] hover:border-[#463f90] transition-colors whitespace-nowrap"
-            >
-              Launch numerology-app-psi.vercel.app
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={NEUMEROLOGY_WORKSPACE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-zinc-300 px-3.5 text-xs font-medium text-[#463f90] hover:border-[#463f90] transition-colors whitespace-nowrap"
+              >
+                Open Overview
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(NEUMEROLOGY_INTAKE_FORM_URL);
+                    setCopiedIntakeLink(true);
+                    setTimeout(() => setCopiedIntakeLink(false), 1800);
+                  } catch {
+                    // Ignore clipboard errors
+                  }
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-zinc-300 px-3.5 text-xs font-medium text-zinc-700 hover:border-[#463f90] hover:text-[#463f90] transition-colors whitespace-nowrap"
+              >
+                {copiedIntakeLink ? <Check className="h-3.5 w-3.5 text-[#463f90]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedIntakeLink ? 'Intake Link Copied' : 'Copy Client Intake Link'}
+              </button>
+            </div>
           </div>
 
           <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 space-y-3">

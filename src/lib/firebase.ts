@@ -36,6 +36,11 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export const OWNER_EMAIL = 'garvgkamblae@gmail.com';
+export const AUTHORIZED_STAFF_EMAILS = [
+  'garvgkamblae@gmail.com',
+  'geethakamblae@gmail.com',
+  'vleenajain79@gmail.com',
+];
 
 export enum OperationType {
   CREATE = 'create',
@@ -136,7 +141,8 @@ export async function signOutStaff(): Promise<void> {
 
 export async function checkIsAuthorizedStaff(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
-  if (user.email?.toLowerCase() === OWNER_EMAIL.toLowerCase()) {
+  const email = user.email?.toLowerCase() || '';
+  if (AUTHORIZED_STAFF_EMAILS.some((allowed) => allowed.toLowerCase() === email)) {
     return true;
   }
   try {
@@ -155,13 +161,38 @@ export async function fetchStallSettings(): Promise<StallSettings> {
       return DEFAULT_STALL_SETTINGS;
     }
     const data = snap.data() as Partial<StallSettings>;
+    const legacyPlaceholders = new Set([
+      'Meera Kulkarni',
+      'Rohan & Priya Deshmukh',
+      'Ananya Mehta',
+    ]);
+    const cleanedTestimonials = Array.isArray(data.testimonials)
+      ? data.testimonials.filter(
+          (item) =>
+            item &&
+            typeof item.parentName === 'string' &&
+            !legacyPlaceholders.has(item.parentName.trim()) &&
+            typeof item.quote === 'string' &&
+            item.quote.trim().length > 0
+        )
+      : [];
+
+    const resolvedEventDate =
+      data.eventDate && data.eventDate.trim() && data.eventDate.trim() !== 'Upcoming Event Date'
+        ? data.eventDate
+        : DEFAULT_STALL_SETTINGS.eventDate;
+
+    const resolvedWhatsapp =
+      data.whatsappNumber && data.whatsappNumber.trim()
+        ? data.whatsappNumber
+        : DEFAULT_STALL_SETTINGS.whatsappNumber;
+
     return {
       ...DEFAULT_STALL_SETTINGS,
       ...data,
-      testimonials:
-        Array.isArray(data.testimonials) && data.testimonials.length > 0
-          ? data.testimonials
-          : DEFAULT_STALL_SETTINGS.testimonials,
+      eventDate: resolvedEventDate,
+      whatsappNumber: resolvedWhatsapp,
+      testimonials: cleanedTestimonials,
     };
   } catch (error) {
     console.warn('Falling back to default stall settings:', error);

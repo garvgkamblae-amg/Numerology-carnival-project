@@ -4,6 +4,7 @@ import { DEFAULT_STALL_SETTINGS, type StallSettings } from './types';
 import { fetchStallSettings } from './lib/firebase';
 import { DigitalVisitingCardPage } from './components/DigitalVisitingCard';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { StandaloneIntakePage } from './components/NeumerologyIntakeEmbed';
 import { ParentLandingView } from './components/ParentLandingView';
 import { PublicReportView } from './components/PublicReportView';
 import { PosterStudioTab } from './components/staff/PosterStudioTab';
@@ -14,6 +15,7 @@ type RouteState =
   | { view: 'staff' }
   | { view: 'poster' }
   | { view: 'card' }
+  | { view: 'intake' }
   | { view: 'report'; reportId: string };
 
 function parseHashRoute(hash: string): RouteState {
@@ -26,6 +28,9 @@ function parseHashRoute(hash: string): RouteState {
   }
   if (clean === 'card' || clean.startsWith('card/')) {
     return { view: 'card' };
+  }
+  if (clean === 'intake' || clean.startsWith('intake')) {
+    return { view: 'intake' };
   }
   if (clean.startsWith('report/')) {
     const id = decodeURIComponent(clean.slice('report/'.length)).split(/[?#]/)[0];
@@ -66,7 +71,12 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      {route.view === 'card' ? (
+      {route.view === 'intake' ? (
+        <StandaloneIntakePage
+          settings={settings}
+          onBackHome={() => navigateTo('')}
+        />
+      ) : route.view === 'card' ? (
         <DigitalVisitingCardPage
           settings={settings}
           onBackHome={() => navigateTo('')}
@@ -91,7 +101,7 @@ export default function App() {
                 Back to Guru Kripa
               </button>
               <span className="font-display text-lg font-normal text-[#1b1a17]">
-                Poster &amp; Visiting Card Studio
+                Backdrop, Menu &amp; Print Studio
               </span>
               <button
                 type="button"

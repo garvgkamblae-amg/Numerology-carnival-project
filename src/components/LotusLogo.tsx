@@ -27,10 +27,10 @@ export const LotusLogo: React.FC<LotusLogoProps> = ({
       >
         <img
           src={src}
-          alt="Guru Kripa GKC logo"
+          alt="Guru Kripa violet lotus logo"
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
-          className="h-full w-full object-contain scale-[1.18]"
+          className="h-full w-full object-cover scale-[1.04]"
         />
       </span>
     );

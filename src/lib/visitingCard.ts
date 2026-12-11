@@ -1,5 +1,10 @@
 import QRCode from 'qrcode';
-import { BRAND_IMAGES, GURU_KRIPA_SERVICES, type StallSettings } from '../types';
+import {
+  BRAND_IMAGES,
+  GURU_KRIPA_EXPERTS,
+  GURU_KRIPA_SERVICES,
+  type StallSettings,
+} from '../types';
 import { cleanWhatsAppDigits, getPublicAppBaseUrl } from './whatsapp';
 
 export type VisitingCardTheme = 'midnight' | 'ivory';
@@ -23,8 +28,6 @@ function escapeVCardText(value: string): string {
  * in iPhone Contacts and Android Google Contacts with one tap.
  */
 export function buildGuruKripaVCard(settings: StallSettings): string {
-  const digits = cleanWhatsAppDigits(settings.whatsappNumber || '');
-  const formattedPhone = digits ? `+${digits}` : '';
   const cardUrl = getVisitingCardUrl();
   const mainUrl = getPublicAppBaseUrl();
   const allServices = [...GURU_KRIPA_SERVICES]
@@ -32,10 +35,20 @@ export function buildGuruKripaVCard(settings: StallSettings): string {
     .map((s) => s.title)
     .join(', ');
 
+  const geetha = GURU_KRIPA_EXPERTS[0];
+  const leena = GURU_KRIPA_EXPERTS[1];
+  const geethaDigits = cleanWhatsAppDigits(geetha.phone);
+  const leenaDigits = cleanWhatsAppDigits(leena.phone);
+  const customDigits = cleanWhatsAppDigits(settings.whatsappNumber || '');
+  const includeCustom =
+    customDigits && customDigits !== geethaDigits && customDigits !== leenaDigits;
+
   const noteText = [
     'Ancient wisdom. Modern clarity.',
-    'Experts: Geetha Sree & Leena Jain',
+    `${geetha.name}: ${geetha.phone} | ${geetha.email}`,
+    `${leena.name}: ${leena.phone} | ${leena.email}`,
     `Services: ${allServices}`,
+    settings.eventDate ? `Event: ${settings.carnivalName} (${settings.eventDate})` : '',
     settings.stallLocation ? `Location: ${settings.stallLocation}` : '',
     `Digital Card: ${cardUrl}`,
   ]
@@ -48,9 +61,12 @@ export function buildGuruKripaVCard(settings: StallSettings): string {
     'N:Kripa;Guru;;;',
     'FN:Guru Kripa — Geetha Sree & Leena Jain',
     'ORG:Guru Kripa',
-    'TITLE:Numerology · Name Analysis · Vastu Energy Science',
-    formattedPhone ? `TEL;TYPE=CELL,VOICE:${formattedPhone}` : '',
-    formattedPhone ? `TEL;TYPE=WORK,WHATSAPP:${formattedPhone}` : '',
+    'TITLE:Numerology · Tarot Reading · Name Analysis · Vastu Energy Science',
+    `TEL;TYPE=CELL,VOICE:+${geethaDigits}`,
+    `TEL;TYPE=WORK,VOICE:+${leenaDigits}`,
+    includeCustom ? `TEL;TYPE=PREF,WHATSAPP:+${customDigits}` : '',
+    `EMAIL;TYPE=WORK:${geetha.email}`,
+    `EMAIL;TYPE=HOME:${leena.email}`,
     mainUrl ? `URL:${mainUrl}` : '',
     `NOTE:${escapeVCardText(noteText)}`,
     'END:VCARD',
@@ -201,7 +217,7 @@ export async function downloadVisitingCardPng(
       ctx.fillStyle = '#F5F3F0';
       ctx.fill();
       ctx.clip();
-      const s = Math.min(126 / logoImg.width, 126 / logoImg.height);
+      const s = Math.max(118 / logoImg.width, 118 / logoImg.height);
       ctx.drawImage(
         logoImg,
         logoCx - (logoImg.width * s) / 2,
@@ -246,19 +262,22 @@ export async function downloadVisitingCardPng(
 
     ctx.fillStyle = dark ? 'rgba(245,239,230,0.82)' : '#52525b';
     ctx.font = '400 18px "Inter", sans-serif';
-    ctx.fillText('Numerology · Name Analysis · Business Numerology', 78, 372);
-    ctx.fillText('Vastu Energy Science · Zibu · Sigils · Crystals · Tarot', 78, 402);
-    ctx.fillText('Signature Analysis · Yantras · Healing Codes · Switch Words', 78, 432);
+    ctx.fillText('Numerology · Tarot Reading · Name Analysis · Business Numerology', 78, 372);
+    ctx.fillText('Vastu Energy Science · Signature Analysis · Zibu · Sigils · Crystals', 78, 402);
+    ctx.fillText('Yantras · Healing Codes · Switch Words', 78, 432);
 
     ctx.fillStyle = dark ? '#C9A84C' : '#463f90';
-    ctx.font = '500 20px "Inter", sans-serif';
-    const contactLine = [
-      settings.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : '',
-      settings.stallLocation || settings.carnivalName,
-    ]
-      .filter(Boolean)
-      .join('   ·   ');
-    ctx.fillText(contactLine, 78, 512);
+    ctx.font = '500 17px "Inter", sans-serif';
+    ctx.fillText(
+      `Geetha Sree: ${GURU_KRIPA_EXPERTS[0].phone}  ·  ${GURU_KRIPA_EXPERTS[0].email}`,
+      78,
+      490
+    );
+    ctx.fillText(
+      `Leena Jain: ${GURU_KRIPA_EXPERTS[1].phone}  ·  ${GURU_KRIPA_EXPERTS[1].email}`,
+      78,
+      522
+    );
 
     // Right QR block
     const qrSize = 236;
@@ -313,7 +332,7 @@ export async function downloadVisitingCardPng(
       ctx.fillStyle = '#F5F3F0';
       ctx.fill();
       ctx.clip();
-      const s = Math.min(198 / logoImg.width, 198 / logoImg.height);
+      const s = Math.max(184 / logoImg.width, 184 / logoImg.height);
       ctx.drawImage(
         logoImg,
         cx - (logoImg.width * s) / 2,
@@ -401,18 +420,21 @@ export async function downloadVisitingCardPng(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = dark ? '#C9A84C' : '#463f90';
-    ctx.font = '600 22px "Inter", sans-serif';
-    ctx.fillText('SCAN TO SAVE CONTACT & BOOK', cx, qrY + qrSize + 64);
+    ctx.font = '600 21px "Inter", sans-serif';
+    ctx.fillText('SCAN TO SAVE CONTACT & BOOK', cx, qrY + qrSize + 52);
 
-    ctx.fillStyle = dark ? 'rgba(245,239,230,0.85)' : '#52525b';
-    ctx.font = '400 24px "Inter", sans-serif';
-    const footer = [
-      settings.whatsappNumber ? `WhatsApp: ${settings.whatsappNumber}` : '',
-      settings.stallLocation || settings.carnivalName,
-    ]
-      .filter(Boolean)
-      .join('  ·  ');
-    ctx.fillText(footer, cx, H - 110);
+    ctx.fillStyle = dark ? 'rgba(245,239,230,0.9)' : '#1b1a17';
+    ctx.font = '500 21px "Inter", sans-serif';
+    ctx.fillText(
+      `Geetha Sree: ${GURU_KRIPA_EXPERTS[0].phone}  ·  ${GURU_KRIPA_EXPERTS[0].email}`,
+      cx,
+      H - 142
+    );
+    ctx.fillText(
+      `Leena Jain: ${GURU_KRIPA_EXPERTS[1].phone}  ·  ${GURU_KRIPA_EXPERTS[1].email}`,
+      cx,
+      H - 104
+    );
   }
 
   const link = document.createElement('a');

@@ -99,12 +99,37 @@ export interface ServiceOffering {
   bestFor: string;
 }
 
+export interface ExpertProfile {
+  id: string;
+  name: string;
+  specialty: string;
+  phone: string;
+  email: string;
+}
+
+export const GURU_KRIPA_EXPERTS: ExpertProfile[] = [
+  {
+    id: 'geetha-sree',
+    name: 'Geetha Sree',
+    specialty: 'Numerology · Name Analysis · Tarot Reading',
+    phone: '+91 78160 83125',
+    email: 'geethakamblae@gmail.com',
+  },
+  {
+    id: 'leena-jain',
+    name: 'Leena Jain',
+    specialty: 'Tarot Reading · Vastu Energy Science · Holistic Guidance',
+    phone: '+91 92814 23125',
+    email: 'vleenajain79@gmail.com',
+  },
+];
+
 export const DEFAULT_STALL_SETTINGS: StallSettings = {
   carnivalName: 'Annual School Carnival',
-  eventDate: 'Upcoming Event Date',
+  eventDate: '12th December 2026',
   stallLocation: 'Main Courtyard Stall',
   stallFee: 0,
-  whatsappNumber: '',
+  whatsappNumber: '+91 78160 83125',
   practitionerName: 'Guru Kripa',
   childReportPrice: 149,
   vastuReportPrice: 149,
@@ -115,29 +140,7 @@ export const DEFAULT_STALL_SETTINGS: StallSettings = {
   targetMiniReports: 5,
   targetBookings: 2,
   logoDataUrl: '',
-  testimonials: [
-    {
-      id: 't1',
-      parentName: 'Meera Kulkarni',
-      context: 'Mother of a Grade 4 student',
-      quote:
-        'So warm and practical. Understanding our son’s learning rhythm and shifting his study desk toward the east brought immediate calm to homework time.',
-    },
-    {
-      id: 't2',
-      parentName: 'Rohan & Priya Deshmukh',
-      context: 'Home Entrance Vastu Check',
-      quote:
-        'Zero fear, zero superstition—just simple, thoughtful adjustments with lighting and plants that made our foyer feel genuinely welcoming.',
-    },
-    {
-      id: 't3',
-      parentName: 'Ananya Mehta',
-      context: 'Small Business Founder',
-      quote:
-        'The name analysis and launch alignment gave us clarity and confidence without overwhelming jargon.',
-    },
-  ],
+  testimonials: [],
 };
 
 export interface LeadTriageResult {
@@ -242,18 +245,18 @@ export const GURU_KRIPA_SERVICES: ServiceOffering[] = [
   {
     id: 'tarot-cards',
     number: '07',
-    title: 'Tarot Cards',
-    category: 'deeper',
-    tagline: 'Reflective Clarity Sessions',
+    title: 'Tarot Reading',
+    category: 'core',
+    tagline: 'Reflective Tarot Card Clarity Sessions',
     description:
-      'Compassionate, positive-framed card readings designed for thoughtful reflection when navigating transitions or key decisions.',
-    bestFor: 'Life crossroads & gentle reflection',
+      'Compassionate, positive-framed tarot card readings designed for thoughtful reflection when navigating transitions, relationships, or key decisions.',
+    bestFor: 'Life crossroads, clarity & reflection',
   },
   {
     id: 'signature-analysis',
     number: '08',
     title: 'Signature Analysis',
-    category: 'deeper',
+    category: 'core',
     tagline: 'Personal & Professional Signature Alignment',
     description:
       'Subtle, practical adjustments to signature flow and balance to reinforce confidence, clarity, and professional presence.',
@@ -292,8 +295,14 @@ export const GURU_KRIPA_SERVICES: ServiceOffering[] = [
 ];
 
 export const BRAND_IMAGES = {
-  logo: '/assets/aistudio/GKClogo_187d70f4.png',
+  logo: '/assets/aistudio/Screenshot_2026-12-10_at_11.29.46_PM_78fa35f6.png',
   hero: '/src/assets/images/hero_lotus_sanctuary_1796851448240.jpg',
   vastu: '/src/assets/images/vastu_home_harmony_1796851448033.jpg',
   study: '/src/assets/images/child_study_focus_1796851449091.jpg',
+  backdropArt: '/src/assets/images/guru_kripa_backdrop_art_1796930059816.jpg',
+  menuCardArt: '/src/assets/images/guru_kripa_menu_art_1796930060189.jpg',
+  backdropMaster: '/src/assets/images/guru_kripa_vendor_backdrop_final.jpg',
+  backdropVendorPng: '/assets/guru-kripa-vendor-backdrop-3200x1800.png',
+  menuCardMaster: '/src/assets/images/guru_kripa_menu_card_v1_1796931062386.jpg',
+  stallMockup: '/src/assets/images/guru_kripa_mockup_whole_fol_1796972519148.jpg',
 } as const;
